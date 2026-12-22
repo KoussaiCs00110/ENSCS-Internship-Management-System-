@@ -1,0 +1,4 @@
+-- OWNER: PERSON A ONLY (Day 1)
+-- Topic 8: ENSCS Internship Management System
+-- Contains: 7 tables (3NF), PK/FK (ON DELETE/ON UPDATE), UNIQUE, NOT NULL, CHECK,
+-- partial unique index (uq_one_active_internship_per_student), triggers, and v_internship_evaluations view.

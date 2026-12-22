@@ -1,0 +1,3 @@
+-- OWNER: PERSON A ONLY (Day 1)
+-- RBAC Configuration (Least Privilege)
+-- Roles: internship_admin, internship_student (GRANT / REVOKE)
