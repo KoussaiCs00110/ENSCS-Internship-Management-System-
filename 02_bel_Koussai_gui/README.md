@@ -1,9 +1,9 @@
 # ENSCS Internship Management System (Topic 8)
 
 ## Team
-- **Person A (DB Architect):** `akeb_abdelKarim` — `01_person_a_db/`
-- **Person B (GUI & Backend):** `bel_Koussai` — `02_person_b_gui/`
-- **Person C (Data & Report):** `kred_abdeRrahim` — `03_person_c_data_report/`
+- **Person A (DB Architect):** `akeb_abdelKarim` — `01_akeb_abdelKarim_db/`
+- **Person B (GUI & Backend):** `bel_Koussai` — `02_bel_Koussai_gui/`
+- **Person C (Data & Report):** `kred_abdeRrahim` — `03_kred_abdeRrahim_data_report/`
 
 ## Prerequisites
 - PostgreSQL 14+
