@@ -573,20 +573,19 @@ def build_report() -> None:
     add_heading_1(doc, "1.", "Problem Analysis and Objectives", page_break=True, space_before=0)
     add_para(
         doc,
-        "At ENSCS, managing student internships with spreadsheets quickly becomes messy once dozens of "
-        "students apply to offers from different companies at the same time. Spreadsheets cannot properly "
-        "block duplicate applications, prevent a student from starting two active internships at once, or "
-        "stop someone from typing an invalid grade like 25/20. The goal of our project (Topic 8) is to replace "
-        "manual tracking with a normalized PostgreSQL database connected to a desktop application used by the "
-        "internship office."
+        "Tracking student internships in spreadsheets breaks down quickly. Once dozens of students apply "
+        "to different companies at the same time, flat files cannot stop duplicate applications, block a "
+        "student from holding two active placements, or reject an invalid grade such as 25/20. For Topic 8, "
+        "our team replaced manual spreadsheets with a normalized PostgreSQL database wired to a Python "
+        "Tkinter desktop client for the ENSCS internship office."
     )
 
-    add_heading_2(doc, "1.1 Main Objectives", space_before=5)
-    add_item(doc, "Build a clean Third Normal Form (3NF) schema covering administrators, students, partner companies, offers, applications, internships, and evaluations.")
-    add_item(doc, "Enforce business rules directly inside PostgreSQL instead of trusting the UI alone, especially the Topic 8 rule allowing at most one ACTIVE or VALIDATED internship per student.")
-    add_item(doc, "Populate the database with realistic Algerian and cybersecurity internship data (seed.sql) and write 8 analytical SQL queries, with 5 tagged so the GUI Dashboard can load them automatically.")
-    add_item(doc, "Secure access using least-privilege PostgreSQL roles, bcrypt password hashing, and parameterized psycopg2 queries.")
-    add_item(doc, "Keep all database logic self-contained so it can be reused next semester in our Java OOP course (JDBC / JavaFX) without changing the schema or seed data.")
+    add_heading_2(doc, "1.1 Project Objectives", space_before=5)
+    add_item(doc, "Organize administrators, students, companies, offers, applications, internships, and evaluations into 7 Third Normal Form (3NF) tables.")
+    add_item(doc, "Enforce business rules inside PostgreSQL so the database—not just the UI—blocks a second ACTIVE or VALIDATED placement per student.")
+    add_item(doc, "Seed realistic Algerian and cybersecurity data (5 admins, 20 students, 16 companies, 20 offers, 35 applications, 18 internships, 15 evaluations) alongside 8 analytical queries.")
+    add_item(doc, "Protect data with least-privilege database roles, cost-12 bcrypt password hashes, and parameterized %s queries.")
+    add_item(doc, "Keep all SQL schema, trigger, and role logic independent of Python so our Semester 2 Java OOP client (JDBC/JavaFX) can reuse the same database unchanged.")
 
     add_heading_2(doc, "1.2 Choice of Tools", space_before=5)
     add_table(
@@ -606,23 +605,22 @@ def build_report() -> None:
     add_heading_1(doc, "2.", "Conceptual Design (E-R Diagram)", space_before=9)
     add_para(
         doc,
-        "Before writing SQL, Person A modelled the domain as an Entity-Relationship diagram (shown full page "
-        "on the next sheet so every label is easy to read). In the E-R model, USER is specialized disjointly "
-        "into ADMIN and STUDENT. When mapping that to PostgreSQL, we implemented two separate tables: admins "
-        "(office accounts that log in to the app) and students (records managed by the office with no login "
-        "credentials). APPLICATION and EVALUATION are weak entities because neither makes sense without its "
-        "parent entity."
+        "Person A designed the E-R diagram (shown full page on the next sheet) before writing any DDL. "
+        "In that diagram, USER splits disjointly into ADMIN and STUDENT. We mapped them to two separate "
+        "tables: admins stores office login credentials, while students holds managed student profiles "
+        "without passwords. Both APPLICATION and EVALUATION are weak entities because neither can exist "
+        "without its parent."
     )
 
     add_table(
         doc,
         ["Relationship", "Cardinality", "Short explanation"],
         [
-            ["COMPANY publishes OFFER", "1 : N", "A company can post multiple offers; each offer belongs to one company."],
-            ["STUDENT applies to OFFER (APPLICATION)", "M : N", "One student can apply to several offers and one offer gets several applications. Key is (student_id, offer_id)."],
-            ["APPLICATION leads to INTERNSHIP", "1 : 0..1", "An accepted application can lead to one placement, linked by a composite foreign key."],
-            ["INTERNSHIP has EVALUATION", "1 : 0..1", "A non-cancelled internship gets at most one supervisor evaluation."],
-            ["USER specialization (ADMIN / STUDENT)", "Disjoint", "Mapped to two separate tables so office login hashes stay isolated from student records."],
+            ["COMPANY publishes OFFER", "1 : N", "A company posts zero or more offers; each offer belongs to one company."],
+            ["STUDENT applies to OFFER (APPLICATION)", "M : N", "Students apply to many offers and offers receive many applications. Key: (student_id, offer_id)."],
+            ["APPLICATION leads to INTERNSHIP", "1 : 0..1", "An accepted application produces at most one placement via a composite foreign key."],
+            ["INTERNSHIP has EVALUATION", "1 : 0..1", "Each non-cancelled internship receives at most one supervisor evaluation."],
+            ["USER specialization (ADMIN / STUDENT)", "Disjoint", "Separate admins and students tables keep password hashes isolated from domain records."],
         ],
         [5.6, 2.0, 9.4],
         font_size=8.5,
@@ -632,8 +630,8 @@ def build_report() -> None:
 
     add_para(
         doc,
-        "Note on derived attributes: remaining_places appears dashed in the E-R diagram because it is "
-        "calculated on the fly as capacity minus accepted applications, never stored as a column in offers.",
+        "Derived attribute: remaining_places appears dashed in Figure 1 because SQL computes it dynamically "
+        "as capacity minus accepted applications instead of storing a stale counter in offers.",
         size=9.2,
         italic=True,
     )
@@ -720,10 +718,10 @@ def build_report() -> None:
         pad_v=46,
     )
 
-    add_heading_2(doc, "3.2 Important Integrity Decisions", space_before=4)
-    add_item(doc, "Composite foreign key on internships: (student_id, offer_id) references applications(student_id, offer_id), so a placement can never point to a missing application.")
-    add_item(doc, "evaluations uses internship_id directly as its PRIMARY KEY, guaranteeing at most one evaluation per internship without adding an extra unused ID column.")
-    add_item(doc, "supervisor_name is kept only in evaluations so it is not duplicated in two tables.")
+    add_heading_2(doc, "3.2 Key Referential Integrity Rules", space_before=4)
+    add_item(doc, "internships(student_id, offer_id) references applications(student_id, offer_id), blocking any placement that lacks a matching application.")
+    add_item(doc, "evaluations reuses internship_id directly as its PRIMARY KEY, enforcing one evaluation per internship without an extra surrogate ID.")
+    add_item(doc, "supervisor_name lives exclusively in evaluations, eliminating cross-table duplication.")
 
     # =======================================================================
     # PAGE 5 — 4. DATA DICTIONARY (TABLES 1–4)
@@ -808,9 +806,8 @@ def build_report() -> None:
     add_heading_2(doc, "Reporting view: v_internship_evaluations", space_before=4)
     add_para(
         doc,
-        "Joins internships, students, offers, companies, and LEFT JOIN evaluations (15 columns). "
-        "It gives the GUI and the read-only reporting role a single place to inspect placements and grades "
-        "without ever touching the admins table.",
+        "Joins internships, students, offers, companies, and LEFT JOIN evaluations into 15 reporting columns. "
+        "Both the GUI and the internship_readonly role query this view without touching admins.",
         size=9.2,
         space_after=3,
     )
@@ -840,10 +837,10 @@ def build_report() -> None:
     add_heading_1(doc, "5.", "Database Challenge Solution (Topic 8)", page_break=True, space_before=0)
     add_para(
         doc,
-        "The main database rule for Topic 8 is simple to state: a student cannot hold more than one "
-        "ACTIVE or VALIDATED internship at the same time, while still keeping their older COMPLETED or "
-        "CANCELLED placements as history. A plain UNIQUE(student_id) constraint would be too strict because "
-        "it would stop returning students from doing a second internship the following year."
+        "Topic 8 requires a strict rule: a student can hold only one ACTIVE or VALIDATED internship at a "
+        "time, yet must keep past COMPLETED and CANCELLED placements in the database. Putting a plain "
+        "UNIQUE(student_id) constraint on internships would block returning students from taking a second "
+        "internship the next year."
     )
 
     add_heading_2(doc, "5.1 Partial Unique Index", space_before=4)
@@ -882,10 +879,10 @@ def build_report() -> None:
     add_heading_2(doc, "5.3 Negative Tests (verify_constraints.sql)", space_before=4)
     add_para(
         doc,
-        "We tested 5 deliberate errors on a fresh PostgreSQL 19 database loaded with schema.sql, "
-        "security_roles.sql, and seed.sql. Note that in Test 1 we could not just UPDATE internship_id = 1 "
-        "from COMPLETED to ACTIVE, because the status-transition trigger blocks that first; wrapping a "
-        "second ACTIVE insert inside BEGIN/ROLLBACK fires the partial unique index directly.",
+        "We executed 5 deliberate failure cases on a disposable PostgreSQL 19 instance loaded with "
+        "schema.sql, security_roles.sql, and seed.sql. In Test 1, updating internship_id = 1 from COMPLETED "
+        "to ACTIVE hits the transition trigger before the index check, so we wrapped a second ACTIVE insert "
+        "inside BEGIN/ROLLBACK to fire uq_one_active_internship_per_student directly.",
         size=9.2,
     )
     add_table(
@@ -942,13 +939,13 @@ def build_report() -> None:
     )
     add_para(doc, "* Tagged with -- [DASHBOARD] for automatic loading inside the Tkinter Query Dashboard.", size=8.6, italic=True)
 
-    add_heading_2(doc, "Note on schema alignment", space_before=4)
+    add_heading_2(doc, "Schema alignment adjustments", space_before=4)
     add_para(
         doc,
-        "Because Person A's final schema.sql does not store a gpa column on students, uses capacity on "
-        "offers, keeps supervisor_name on evaluations, and stores a single score (0–20) rather than three "
-        "separate scores, we adapted queries 2, 3, 4, 7, and 8 directly to those column names. Every query "
-        "was run with psql -v ON_ERROR_STOP=1 on PostgreSQL 19 and completed with zero errors."
+        "Person A's frozen schema.sql omits a gpa column on students, names the offer limit capacity, places "
+        "supervisor_name on evaluations, and records one overall score (0–20). We aligned queries 2, 3, 4, "
+        "7, and 8 with those exact columns. All 8 queries ran under psql -v ON_ERROR_STOP=1 on PostgreSQL 19 "
+        "with zero errors."
     )
 
     add_heading_2(doc, "Sample output summary (verified on PostgreSQL 19)", space_before=5)
@@ -974,17 +971,17 @@ def build_report() -> None:
     add_heading_1(doc, "6.", "Cybersecurity and Access Control", page_break=True, space_before=0)
     add_para(
         doc,
-        "We applied basic security controls at both the database layer and the Python application layer so "
-        "that accidental bugs or malicious inputs cannot damage data or expose credentials."
+        "We enforce access control in PostgreSQL and input safety in Python so neither faulty queries nor "
+        "malicious input can corrupt records or leak credentials."
     )
 
     add_heading_2(doc, "6.1 PostgreSQL Roles and Permissions (security_roles.sql)", space_before=4)
     add_para(
         doc,
-        "Default PUBLIC rights are revoked on the database, schema, tables, and sequences. The app connects "
-        "using internship_admin instead of the postgres superuser. Because only the office logs in to the "
-        "desktop app, the second role in security_roles.sql is internship_readonly (for reporting and audits) "
-        "rather than a student login role; it has no access to admins."
+        "The role script revokes all PUBLIC privileges on the database, schema, tables, and sequences. "
+        "Our Tkinter client connects as internship_admin—never as the postgres superuser. Because students "
+        "do not log in, security_roles.sql defines internship_readonly as the second role for audits and "
+        "reporting, blocking it completely from admins."
     )
 
     add_table(
@@ -1082,14 +1079,14 @@ def build_report() -> None:
 
     p_end = doc.add_paragraph()
     p_end.paragraph_format.space_before = Pt(12)
-    add_heading_2(doc, "Conclusion", space_before=4)
+    add_heading_2(doc, "Current Status and Final Packaging", space_before=4)
     add_para(
         doc,
-        "At this stage the database layer is complete and tested on PostgreSQL 19: schema.sql, "
-        "security_roles.sql, seed.sql, and queries.sql run with zero errors, and all 5 negative tests in "
-        "verify_constraints.sql raise the expected constraint, trigger, or permission errors. What remains "
-        "before handing in the final PDF is filling in the group number and full names on the cover page, "
-        "pasting Person B's code snippet into Section 6, and inserting the captured screenshots."
+        "The database layer passes all checks on PostgreSQL 19: schema.sql, security_roles.sql, seed.sql, "
+        "and queries.sql run with zero errors, and all 5 negative tests in verify_constraints.sql trigger "
+        "their expected constraint, trigger, or permission failures. Before exporting the final PDF, we only "
+        "need to fill in the group number and member names on Page 1, paste Person B's database snippet into "
+        "Section 6, and replace the screenshot placeholders."
     )
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
