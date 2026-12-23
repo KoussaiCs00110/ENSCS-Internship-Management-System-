@@ -162,7 +162,7 @@ def add_page_number_field(paragraph) -> None:
     fld = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="PAGE">'
         f'  <w:r><w:rPr><w:rFonts w:ascii="{FONT_BODY}" w:hAnsi="{FONT_BODY}"/>'
-        f'  <w:sz w:val="18"/><w:color w:val="{GRAY_TEXT}"/></w:rPr><w:t>1</w:t></w:r>'
+        f'  <w:sz w:val="18"/><w:color w:val="000000"/></w:rPr><w:t>1</w:t></w:r>'
         f'</w:fldSimple>'
     )
     paragraph._p.append(fld)
@@ -170,12 +170,12 @@ def add_page_number_field(paragraph) -> None:
     r_sep = paragraph.add_run("/")
     r_sep.font.name = FONT_BODY
     r_sep.font.size = Pt(9)
-    r_sep.font.color.rgb = RGB_GRAY
+    r_sep.font.color.rgb = RGB_BLACK
 
     fld2 = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="NUMPAGES">'
         f'  <w:r><w:rPr><w:rFonts w:ascii="{FONT_BODY}" w:hAnsi="{FONT_BODY}"/>'
-        f'  <w:sz w:val="18"/><w:color w:val="{GRAY_TEXT}"/></w:rPr><w:t>10</w:t></w:r>'
+        f'  <w:sz w:val="18"/><w:color w:val="000000"/></w:rPr><w:t>10</w:t></w:r>'
         f'</w:fldSimple>'
     )
     paragraph._p.append(fld2)
@@ -194,7 +194,7 @@ def add_heading_1(doc: Document, number: str, title: str, page_break=False, spac
     r_num.font.name = FONT_BODY
     r_num.font.size = Pt(13.5)
     r_num.font.bold = True
-    r_num.font.color.rgb = RGB_RED
+    r_num.font.color.rgb = RGB_BLACK
     r_t = p.add_run(title)
     r_t.font.name = FONT_BODY
     r_t.font.size = Pt(13.5)
@@ -428,18 +428,8 @@ def build_report() -> None:
     normal.font.size = Pt(10.0)
     normal.font.color.rgb = RGB_DARK
 
-    # Simple understated header (pages 2+)
-    hdr = section.header
-    hp = hdr.paragraphs[0]
-    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    hp.paragraph_format.space_after = Pt(2)
-    hr = hp.add_run("ENSCS  |  Introduction to Databases  |  Topic 8: Internship Management System")
-    hr.font.name = FONT_BODY
-    hr.font.size = Pt(8.5)
-    hr.font.color.rgb = RGB_GRAY
-    add_bottom_rule(hp, color=GRID_COLOR, sz="4")
-
-    # Simple footer with page number (pages 2+)
+    # No running header (clean pages)
+    # Simple footer with black page number (pages 2+)
     ftr = section.footer
     fp = ftr.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -559,9 +549,9 @@ def build_report() -> None:
     rs.font.color.rgb = RGB_BLACK
 
     members = [
-        ("Person A — akeb_abdelKarim  [Full Name]:", "ER & relational diagrams, schema.sql, triggers, security_roles.sql"),
-        ("Person B — bel_Koussai  [Full Name]:", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"),
-        ("Person C — kred_abdeRrahim  [Full Name]:", "seed.sql, queries.sql, verify_constraints.sql, Report.docx"),
+        ("kred abderrahim :", "seed.sql, queries.sql, verify_constraints.sql, schema.sql, Report.docx"),
+        ("akeb abdelKarim :", "ER & relational diagrams, triggers, security_roles.sql"),
+        ("belouadah saad eddine koussai :", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"),
     ]
     for who, work in members:
         mp = doc.add_paragraph()
@@ -583,14 +573,6 @@ def build_report() -> None:
         rk.font.name = FONT_BODY
         rk.font.size = Pt(9.8)
         rk.font.color.rgb = RGB_DARK
-
-    p_date = doc.add_paragraph()
-    p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_date.paragraph_format.space_before = Pt(68)
-    rd = p_date.add_run("Sidi Abdellah, Algiers  —  December 2026")
-    rd.font.name = FONT_BODY
-    rd.font.size = Pt(10.5)
-    rd.font.color.rgb = RGB_GRAY
 
     # =======================================================================
     # PAGE 2 — 1. PROBLEM ANALYSIS & 2. CONCEPTUAL DESIGN
