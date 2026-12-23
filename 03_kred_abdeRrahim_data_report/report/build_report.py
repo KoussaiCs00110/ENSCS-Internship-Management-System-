@@ -1,7 +1,9 @@
-"""Generate the ENSCS Topic 8 Technical Report (Report.docx).
+"""Build the Topic 8 Technical Report (Report.docx) for ENSCS.
 
-Reads the real repository diagrams when available and produces a clean,
-publication-ready 8–10 page DOCX draft strictly matching:
+Style: clean, traditional university report written in Microsoft Word,
+using the official bilingual NSCS header banner (nscs_header.png).
+All table, column, trigger, role, query, and test details match the actual
+repository SQL files:
   - 01_akeb_abdelKarim_db/sql/schema.sql
   - 01_akeb_abdelKarim_db/sql/security_roles.sql
   - 03_kred_abdeRrahim_data_report/sql/seed.sql
@@ -15,50 +17,45 @@ from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from docx.shared import Cm, Inches, Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
 # ---------------------------------------------------------------------------
-# Paths
+# File paths (works from repo or copied folder)
 # ---------------------------------------------------------------------------
 REPORT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = REPORT_DIR.parent.parent
+NSCS_HEADER = REPORT_DIR / "nscs_header.png"
 ER_DIAGRAM = REPO_ROOT / "01_akeb_abdelKarim_db" / "diagrams" / "er_diagram.png"
 REL_DIAGRAM = REPO_ROOT / "01_akeb_abdelKarim_db" / "diagrams" / "relational_schema.png"
 OUTPUT_DOCX = REPORT_DIR / "Report.docx"
 
 # ---------------------------------------------------------------------------
-# Theme palette (ENSCS deep navy & cybersecurity slate)
+# Restrained palette matched to the NSCS logo (charcoal, muted red, neutral gray)
 # ---------------------------------------------------------------------------
-NAVY = "0B2545"
-BLUE = "1D4E89"
-TEAL = "0F766E"
-SLATE = "334155"
-MUTED = "64748B"
-BORDER = "CBD5E1"
-ICE = "F0F4F8"
-ZEBRA = "F8FAFC"
-AMBER_BG = "FFFBEB"
-AMBER_BORDER = "D97706"
-AMBER_TEXT = "92400E"
-CODE_BG = "0F172A"
-CODE_TEXT = "E2E8F0"
+CHARCOAL = "333333"
+DARK_TEXT = "1F1F1F"
+GRAY_TEXT = "595959"
+ACCENT_RED = "B71C1C"
+HDR_BG = "E8E8E8"
+ZEBRA_BG = "F9F9F9"
+GRID_COLOR = "BFBFBF"
+BOX_BG = "F5F5F5"
+BOX_BORDER = "8C8C8C"
+CODE_BG = "F4F4F4"
 
-RGB_NAVY = RGBColor(0x0B, 0x25, 0x45)
-RGB_BLUE = RGBColor(0x1D, 0x4E, 0x89)
-RGB_TEAL = RGBColor(0x0F, 0x76, 0x6E)
-RGB_SLATE = RGBColor(0x33, 0x41, 0x55)
-RGB_MUTED = RGBColor(0x64, 0x74, 0x8B)
-RGB_WHITE = RGBColor(0xFF, 0xFF, 0xFF)
-RGB_AMBER = RGBColor(0x92, 0x40, 0x0E)
-RGB_CODE = RGBColor(0xE2, 0xE8, 0xF0)
+RGB_CHARCOAL = RGBColor(0x33, 0x33, 0x33)
+RGB_DARK = RGBColor(0x1F, 0x1F, 0x1F)
+RGB_GRAY = RGBColor(0x59, 0x59, 0x59)
+RGB_RED = RGBColor(0xB7, 0x1C, 0x1C)
+RGB_BLACK = RGBColor(0x00, 0x00, 0x00)
 
-FONT_BODY = "Calibri"
+FONT_BODY = "Times New Roman"
 FONT_MONO = "Consolas"
 
 
 # ---------------------------------------------------------------------------
-# XML Helpers
+# Small XML helpers
 # ---------------------------------------------------------------------------
 def set_cell_shading(cell, fill_hex: str) -> None:
     tcPr = cell._tc.get_or_add_tcPr()
@@ -67,7 +64,7 @@ def set_cell_shading(cell, fill_hex: str) -> None:
     tcPr.append(parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>'))
 
 
-def set_cell_margins(cell, top=80, bottom=80, left=120, right=120) -> None:
+def set_cell_margins(cell, top=60, bottom=60, left=95, right=95) -> None:
     tcPr = cell._tc.get_or_add_tcPr()
     for old in tcPr.findall(qn("w:tcMar")):
         tcPr.remove(old)
@@ -80,7 +77,7 @@ def set_cell_margins(cell, top=80, bottom=80, left=120, right=120) -> None:
     tcPr.append(tcMar)
 
 
-def set_cell_borders(cell, color=BORDER, sz="4", val="single", sides=("top", "bottom", "left", "right")) -> None:
+def set_cell_borders(cell, color=BOX_BORDER, sz="6", val="single", sides=("top", "bottom", "left", "right")) -> None:
     tcPr = cell._tc.get_or_add_tcPr()
     for old in tcPr.findall(qn("w:tcBorders")):
         tcPr.remove(old)
@@ -98,40 +95,37 @@ def set_cell_borders(cell, color=BORDER, sz="4", val="single", sides=("top", "bo
     tcPr.append(tcBorders)
 
 
-def set_table_borders(table, color=BORDER, sz="4") -> None:
+def set_grid_borders(table, color=GRID_COLOR, outer_color=CHARCOAL, sz="4") -> None:
     tblPr = table._tbl.tblPr
     for old in tblPr.findall(qn("w:tblBorders")):
         tblPr.remove(old)
     tblBorders = parse_xml(
         f'<w:tblBorders {nsdecls("w")}>'
-        f'  <w:top w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:left w:val="none"/>'
-        f'  <w:bottom w:val="single" w:sz="{sz}" w:space="0" w:color="{NAVY}"/>'
-        f'  <w:right w:val="none"/>'
+        f'  <w:top w:val="single" w:sz="6" w:space="0" w:color="{outer_color}"/>'
+        f'  <w:left w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
+        f'  <w:bottom w:val="single" w:sz="6" w:space="0" w:color="{outer_color}"/>'
+        f'  <w:right w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
         f'  <w:insideH w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
-        f'  <w:insideV w:val="none"/>'
+        f'  <w:insideV w:val="single" w:sz="{sz}" w:space="0" w:color="{color}"/>'
         f'</w:tblBorders>'
     )
     tblPr.append(tblBorders)
 
 
 def set_row_cant_split(row) -> None:
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(OxmlElement("w:cantSplit"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
 
 
 def set_row_header(row) -> None:
-    trPr = row._tr.get_or_add_trPr()
-    trPr.append(OxmlElement("w:tblHeader"))
+    row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
 
 
 def set_col_widths(table, widths_cm: list[float]) -> None:
     table.autofit = False
     tblPr = table._tbl.tblPr
-    tblLayout = parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>')
     for old in tblPr.findall(qn("w:tblLayout")):
         tblPr.remove(old)
-    tblPr.append(tblLayout)
+    tblPr.append(parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>'))
 
     total_dxa = sum(int(w * 566.929) for w in widths_cm)
     for old in tblPr.findall(qn("w:tblW")):
@@ -149,61 +143,53 @@ def set_col_widths(table, widths_cm: list[float]) -> None:
 
     for row in table.rows:
         for idx, w in enumerate(widths_cm):
-            cell = row.cells[idx]
-            tcPr = cell._tc.get_or_add_tcPr()
+            tcPr = row.cells[idx]._tc.get_or_add_tcPr()
             for old in tcPr.findall(qn("w:tcW")):
                 tcPr.remove(old)
             tcPr.append(parse_xml(f'<w:tcW {nsdecls("w")} w:w="{int(w * 566.929)}" w:type="dxa"/>'))
 
 
-def add_bottom_border(paragraph, color=BLUE, sz="12") -> None:
+def add_bottom_rule(paragraph, color=CHARCOAL, sz="6") -> None:
     pPr = paragraph._p.get_or_add_pPr()
-    pBdr = parse_xml(
+    pPr.append(parse_xml(
         f'<w:pBdr {nsdecls("w")}>'
-        f'  <w:bottom w:val="single" w:sz="{sz}" w:space="4" w:color="{color}"/>'
+        f'  <w:bottom w:val="single" w:sz="{sz}" w:space="3" w:color="{color}"/>'
         f'</w:pBdr>'
-    )
-    pPr.append(pBdr)
+    ))
 
 
-def add_page_number_field(paragraph, prefix="Page ", suffix="") -> None:
-    r_pre = paragraph.add_run(prefix)
-    r_pre.font.name = FONT_BODY
-    r_pre.font.size = Pt(8.5)
-    r_pre.font.color.rgb = RGB_MUTED
+def add_page_number_field(paragraph) -> None:
+    r1 = paragraph.add_run("Page ")
+    r1.font.name = FONT_BODY
+    r1.font.size = Pt(9)
+    r1.font.color.rgb = RGB_GRAY
 
     fld = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="PAGE">'
         f'  <w:r><w:rPr><w:rFonts w:ascii="{FONT_BODY}" w:hAnsi="{FONT_BODY}"/>'
-        f'  <w:sz w:val="17"/><w:color w:val="{MUTED}"/></w:rPr><w:t>1</w:t></w:r>'
+        f'  <w:sz w:val="18"/><w:color w:val="{GRAY_TEXT}"/></w:rPr><w:t>1</w:t></w:r>'
         f'</w:fldSimple>'
     )
     paragraph._p.append(fld)
 
-    r_mid = paragraph.add_run(" / ")
-    r_mid.font.name = FONT_BODY
-    r_mid.font.size = Pt(8.5)
-    r_mid.font.color.rgb = RGB_MUTED
+    r2 = paragraph.add_run(" of ")
+    r2.font.name = FONT_BODY
+    r2.font.size = Pt(9)
+    r2.font.color.rgb = RGB_GRAY
 
-    fld_tot = parse_xml(
+    fld2 = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="NUMPAGES">'
         f'  <w:r><w:rPr><w:rFonts w:ascii="{FONT_BODY}" w:hAnsi="{FONT_BODY}"/>'
-        f'  <w:sz w:val="17"/><w:color w:val="{MUTED}"/></w:rPr><w:t>9</w:t></w:r>'
+        f'  <w:sz w:val="18"/><w:color w:val="{GRAY_TEXT}"/></w:rPr><w:t>10</w:t></w:r>'
         f'</w:fldSimple>'
     )
-    paragraph._p.append(fld_tot)
-
-    if suffix:
-        r_suf = paragraph.add_run(suffix)
-        r_suf.font.name = FONT_BODY
-        r_suf.font.size = Pt(8.5)
-        r_suf.font.color.rgb = RGB_MUTED
+    paragraph._p.append(fld2)
 
 
 # ---------------------------------------------------------------------------
-# High-level Layout Builders
+# Document element helpers
 # ---------------------------------------------------------------------------
-def add_section_heading(doc: Document, number: str, title: str, space_before=10, page_break=False) -> None:
+def add_heading_1(doc: Document, number: str, title: str, page_break=False, space_before=10) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(5)
@@ -211,31 +197,32 @@ def add_section_heading(doc: Document, number: str, title: str, space_before=10,
     p.paragraph_format.page_break_before = page_break
     r_num = p.add_run(f"{number}  ")
     r_num.font.name = FONT_BODY
-    r_num.font.size = Pt(14)
+    r_num.font.size = Pt(13.5)
     r_num.font.bold = True
-    r_num.font.color.rgb = RGB_TEAL
+    r_num.font.color.rgb = RGB_RED
     r_t = p.add_run(title)
     r_t.font.name = FONT_BODY
-    r_t.font.size = Pt(14)
+    r_t.font.size = Pt(13.5)
     r_t.font.bold = True
-    r_t.font.color.rgb = RGB_NAVY
-    add_bottom_border(p, color=BLUE, sz="10")
+    r_t.font.color.rgb = RGB_BLACK
+    add_bottom_rule(p, color=CHARCOAL, sz="6")
 
 
-def add_sub_heading(doc: Document, title: str, space_before=8) -> None:
+def add_heading_2(doc: Document, title: str, space_before=7) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(3)
     p.paragraph_format.keep_with_next = True
     r = p.add_run(title)
     r.font.name = FONT_BODY
-    r.font.size = Pt(10.5)
+    r.font.size = Pt(11)
     r.font.bold = True
-    r.font.color.rgb = RGB_BLUE
+    r.font.color.rgb = RGB_CHARCOAL
 
 
-def add_body(doc: Document, text: str, space_after=4, italic=False, size=9.5, color=RGB_SLATE) -> None:
+def add_para(doc: Document, text: str, space_after=4.5, size=10.0, justify=True, italic=False) -> None:
     p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY if justify else WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(space_after)
     p.paragraph_format.line_spacing = 1.15
@@ -243,59 +230,57 @@ def add_body(doc: Document, text: str, space_after=4, italic=False, size=9.5, co
     r.font.name = FONT_BODY
     r.font.size = Pt(size)
     r.font.italic = italic
-    r.font.color.rgb = color
-    return p
+    r.font.color.rgb = RGB_DARK
 
 
-def add_bullet(doc: Document, lead: str, text: str, size=9.2) -> None:
+def add_item(doc: Document, text: str, lead: str = "", size=9.6) -> None:
     p = doc.add_paragraph()
-    p.paragraph_format.left_indent = Cm(0.55)
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.left_indent = Cm(0.6)
     p.paragraph_format.first_line_indent = Cm(-0.3)
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(2.5)
     p.paragraph_format.line_spacing = 1.13
-    rb = p.add_run("▪  ")
+    rb = p.add_run("-  ")
     rb.font.name = FONT_BODY
-    rb.font.size = Pt(size - 1)
-    rb.font.color.rgb = RGB_TEAL
+    rb.font.size = Pt(size)
+    rb.font.color.rgb = RGB_CHARCOAL
     if lead:
         rl = p.add_run(lead)
         rl.font.name = FONT_BODY
         rl.font.size = Pt(size)
         rl.font.bold = True
-        rl.font.color.rgb = RGB_NAVY
+        rl.font.color.rgb = RGB_BLACK
     rt = p.add_run(text)
     rt.font.name = FONT_BODY
     rt.font.size = Pt(size)
-    rt.font.color.rgb = RGB_SLATE
+    rt.font.color.rgb = RGB_DARK
 
 
-def add_styled_table(
+def add_table(
     doc: Document,
     headers: list[str],
     rows: list[list[str]],
     widths_cm: list[float],
-    font_size=8.4,
-    header_fill=NAVY,
+    font_size=8.6,
     mono_cols: set[int] | None = None,
     center_cols: set[int] | None = None,
-    space_after=6,
-    pad_v=58,
+    space_after=4,
+    pad_v=42,
 ) -> None:
     mono_cols = mono_cols or set()
     center_cols = center_cols or set()
     table = doc.add_table(rows=1 + len(rows), cols=len(headers))
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    set_table_borders(table, color=BORDER, sz="4")
+    set_grid_borders(table)
 
-    # Header
     hdr_row = table.rows[0]
     set_row_header(hdr_row)
     set_row_cant_split(hdr_row)
     for i, h in enumerate(headers):
         cell = hdr_row.cells[i]
-        set_cell_shading(cell, header_fill)
-        set_cell_margins(cell, top=pad_v + 12, bottom=pad_v + 12, left=95, right=95)
+        set_cell_shading(cell, HDR_BG)
+        set_cell_margins(cell, top=pad_v + 10, bottom=pad_v + 10, left=85, right=85)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         p = cell.paragraphs[0]
         p.paragraph_format.space_before = Pt(0)
@@ -305,17 +290,16 @@ def add_styled_table(
         r.font.name = FONT_BODY
         r.font.size = Pt(font_size)
         r.font.bold = True
-        r.font.color.rgb = RGB_WHITE
+        r.font.color.rgb = RGB_BLACK
 
-    # Body rows
     for r_idx, row_vals in enumerate(rows):
         row = table.rows[r_idx + 1]
         set_row_cant_split(row)
-        bg = ZEBRA if r_idx % 2 == 1 else "FFFFFF"
+        bg = ZEBRA_BG if r_idx % 2 == 1 else "FFFFFF"
         for c_idx, val in enumerate(row_vals):
             cell = row.cells[c_idx]
             set_cell_shading(cell, bg)
-            set_cell_margins(cell, top=pad_v, bottom=pad_v, left=95, right=95)
+            set_cell_margins(cell, top=pad_v, bottom=pad_v, left=85, right=85)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.TOP
             p = cell.paragraphs[0]
             p.paragraph_format.space_before = Pt(0)
@@ -324,8 +308,8 @@ def add_styled_table(
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER if c_idx in center_cols else WD_ALIGN_PARAGRAPH.LEFT
             r = p.add_run(val)
             r.font.name = FONT_MONO if c_idx in mono_cols else FONT_BODY
-            r.font.size = Pt(font_size - 0.3 if c_idx in mono_cols else font_size)
-            r.font.color.rgb = RGB_NAVY if c_idx == 0 else RGB_SLATE
+            r.font.size = Pt(font_size - 0.6 if c_idx in mono_cols else font_size)
+            r.font.color.rgb = RGB_DARK
 
     set_col_widths(table, widths_cm)
     sp = doc.add_paragraph()
@@ -333,53 +317,13 @@ def add_styled_table(
     sp.paragraph_format.space_after = Pt(space_after)
 
 
-def add_placeholder_box(doc: Document, label: str, caption: str = "", height_cm=2.2, width_cm=17.0) -> None:
-    tbl = doc.add_table(rows=1, cols=1)
-    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
-    cell = tbl.cell(0, 0)
-    set_cell_shading(cell, AMBER_BG)
-    set_cell_borders(cell, color=AMBER_BORDER, sz="8", val="dashed")
-    set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
-    cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-
-    trPr = tbl.rows[0]._tr.get_or_add_trPr()
-    trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{int(height_cm * 566.929)}" w:hRule="atLeast"/>'))
-    set_row_cant_split(tbl.rows[0])
-
-    p = cell.paragraphs[0]
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.space_after = Pt(2 if caption else 0)
-    r = p.add_run(label)
-    r.font.name = FONT_MONO
-    r.font.size = Pt(8.8)
-    r.font.bold = True
-    r.font.color.rgb = RGB_AMBER
-
-    if caption:
-        p2 = cell.add_paragraph()
-        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p2.paragraph_format.space_before = Pt(0)
-        p2.paragraph_format.space_after = Pt(0)
-        rc = p2.add_run(caption)
-        rc.font.name = FONT_BODY
-        rc.font.size = Pt(8.2)
-        rc.font.italic = True
-        rc.font.color.rgb = RGB_MUTED
-
-    set_col_widths(tbl, [width_cm])
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_before = Pt(0)
-    sp.paragraph_format.space_after = Pt(5)
-
-
-def add_code_block(doc: Document, text: str, width_cm=17.0) -> None:
+def add_code_box(doc: Document, text: str, width_cm=17.0) -> None:
     tbl = doc.add_table(rows=1, cols=1)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     cell = tbl.cell(0, 0)
     set_cell_shading(cell, CODE_BG)
-    set_cell_borders(cell, color=NAVY, sz="6", val="single")
-    set_cell_margins(cell, top=100, bottom=100, left=140, right=140)
+    set_cell_borders(cell, color=CHARCOAL, sz="4", val="single")
+    set_cell_margins(cell, top=80, bottom=80, left=130, right=130)
     set_row_cant_split(tbl.rows[0])
 
     p = cell.paragraphs[0]
@@ -389,438 +333,422 @@ def add_code_block(doc: Document, text: str, width_cm=17.0) -> None:
     r = p.add_run(text.strip("\n"))
     r.font.name = FONT_MONO
     r.font.size = Pt(7.6)
-    r.font.color.rgb = RGB_CODE
+    r.font.color.rgb = RGB_DARK
 
     set_col_widths(tbl, [width_cm])
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)
-    sp.paragraph_format.space_after = Pt(5)
+    sp.paragraph_format.space_after = Pt(4)
 
 
-def add_fitted_image(doc: Document, img_path: Path, max_width_cm: float, max_height_cm: float, caption: str) -> None:
-    if not img_path.exists():
-        add_placeholder_box(doc, f"[INSERT IMAGE: {img_path.name}]", caption, height_cm=5.0)
-        return
-
-    with Image.open(img_path) as im:
-        w_px, h_px = im.size
-    ratio = w_px / h_px
-    width_cm = max_width_cm
-    height_cm = width_cm / ratio
-    if height_cm > max_height_cm:
-        height_cm = max_height_cm
-        width_cm = height_cm * ratio
-
-    p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(3)
-    p.paragraph_format.space_after = Pt(2)
-    p.paragraph_format.keep_with_next = True
-    p.add_run().add_picture(str(img_path), width=Cm(width_cm))
-
-    cap = doc.add_paragraph()
-    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    cap.paragraph_format.space_before = Pt(0)
-    cap.paragraph_format.space_after = Pt(6)
-    rc = cap.add_run(caption)
-    rc.font.name = FONT_BODY
-    rc.font.size = Pt(8.3)
-    rc.font.italic = True
-    rc.font.color.rgb = RGB_MUTED
-
-
-def add_caption_card_cell(cell, title: str, placeholder: str, height_cm=4.0) -> None:
-    set_cell_shading(cell, AMBER_BG)
-    set_cell_borders(cell, color=AMBER_BORDER, sz="8", val="dashed")
-    set_cell_margins(cell, top=120, bottom=120, left=120, right=120)
+def add_placeholder(doc: Document, label: str, note: str = "", height_cm=2.7, width_cm=17.0) -> None:
+    tbl = doc.add_table(rows=1, cols=1)
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cell = tbl.cell(0, 0)
+    set_cell_shading(cell, BOX_BG)
+    set_cell_borders(cell, color=BOX_BORDER, sz="6", val="single")
+    set_cell_margins(cell, top=110, bottom=110, left=150, right=150)
     cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+
+    trPr = tbl.rows[0]._tr.get_or_add_trPr()
+    trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{int(height_cm * 566.929)}" w:hRule="atLeast"/>'))
+    set_row_cant_split(tbl.rows[0])
 
     p = cell.paragraphs[0]
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(0)
-    p.paragraph_format.space_after = Pt(4)
-    rt = p.add_run(title)
-    rt.font.name = FONT_BODY
-    rt.font.size = Pt(8.8)
-    rt.font.bold = True
-    rt.font.color.rgb = RGB_NAVY
+    p.paragraph_format.space_after = Pt(2 if note else 0)
+    r = p.add_run(label)
+    r.font.name = FONT_MONO
+    r.font.size = Pt(8.2)
+    r.font.bold = True
+    r.font.color.rgb = RGB_CHARCOAL
 
-    p2 = cell.add_paragraph()
-    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p2.paragraph_format.space_before = Pt(0)
-    p2.paragraph_format.space_after = Pt(0)
-    rp = p2.add_run(placeholder)
-    rp.font.name = FONT_MONO
-    rp.font.size = Pt(7.8)
-    rp.font.color.rgb = RGB_AMBER
+    if note:
+        p2 = cell.add_paragraph()
+        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p2.paragraph_format.space_after = Pt(0)
+        rn = p2.add_run(note)
+        rn.font.name = FONT_BODY
+        rn.font.size = Pt(8.5)
+        rn.font.italic = True
+        rn.font.color.rgb = RGB_GRAY
+
+    set_col_widths(tbl, [width_cm])
+    sp = doc.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
+
+
+def add_image(doc: Document, path: Path, max_w_cm: float, max_h_cm: float, caption: str = "") -> None:
+    if not path.exists():
+        add_placeholder(doc, f"[INSERT IMAGE: {path.name}]", caption, height_cm=4.5)
+        return
+    with Image.open(path) as im:
+        w_px, h_px = im.size
+    ratio = w_px / h_px
+    w_cm = max_w_cm
+    h_cm = w_cm / ratio
+    if h_cm > max_h_cm:
+        h_cm = max_h_cm
+        w_cm = h_cm * ratio
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(2)
+    p.paragraph_format.space_after = Pt(2 if caption else 4)
+    p.paragraph_format.keep_with_next = bool(caption)
+    p.add_run().add_picture(str(path), width=Cm(w_cm))
+
+    if caption:
+        cp = doc.add_paragraph()
+        cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        cp.paragraph_format.space_before = Pt(0)
+        cp.paragraph_format.space_after = Pt(5)
+        rc = cp.add_run(caption)
+        rc.font.name = FONT_BODY
+        rc.font.size = Pt(8.8)
+        rc.font.italic = True
+        rc.font.color.rgb = RGB_GRAY
 
 
 # ---------------------------------------------------------------------------
-# Document Assembly
+# Build Report
 # ---------------------------------------------------------------------------
 def build_report() -> None:
     doc = Document()
 
-    # Global page setup: A4, clean 2.0 cm left/right, 1.8 cm top/bottom
     section = doc.sections[0]
     section.page_width = Cm(21.0)
     section.page_height = Cm(29.7)
-    section.top_margin = Cm(1.4)
-    section.bottom_margin = Cm(1.35)
+    section.top_margin = Cm(1.45)
+    section.bottom_margin = Cm(1.4)
     section.left_margin = Cm(2.0)
     section.right_margin = Cm(2.0)
     section.header_distance = Cm(0.65)
     section.footer_distance = Cm(0.65)
     section.different_first_page_header_footer = True
 
-    # Default Normal style
     normal = doc.styles["Normal"]
     normal.font.name = FONT_BODY
-    normal.font.size = Pt(9.5)
-    normal.font.color.rgb = RGB_SLATE
+    normal.font.size = Pt(10.0)
+    normal.font.color.rgb = RGB_DARK
 
-    # Running header (pages 2+)
+    # Simple understated header (pages 2+)
     hdr = section.header
     hp = hdr.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     hp.paragraph_format.space_after = Pt(2)
-    hr = hp.add_run("ENSCS — Topic 8: Internship Management System   |   Introduction to Databases (2026/2027)")
+    hr = hp.add_run("ENSCS  |  Introduction to Databases  |  Topic 8: Internship Management System")
     hr.font.name = FONT_BODY
-    hr.font.size = Pt(8.0)
-    hr.font.color.rgb = RGB_MUTED
-    add_bottom_border(hp, color=BORDER, sz="4")
+    hr.font.size = Pt(8.5)
+    hr.font.color.rgb = RGB_GRAY
+    add_bottom_rule(hp, color=GRID_COLOR, sz="4")
 
-    # Running footer (pages 2+)
+    # Simple footer with page number (pages 2+)
     ftr = section.footer
     fp = ftr.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    fp.paragraph_format.space_before = Pt(2)
-    add_page_number_field(fp, prefix="Technical Report — Page ", suffix="  |  ENSCS")
+    add_page_number_field(fp)
 
     # =======================================================================
-    # PAGE 1 — COVER PAGE
+    # PAGE 1 — OFFICIAL NSCS COVER PAGE
     # =======================================================================
-    band = doc.add_table(rows=1, cols=1)
-    band.alignment = WD_TABLE_ALIGNMENT.CENTER
-    bcell = band.cell(0, 0)
-    set_cell_shading(bcell, NAVY)
-    set_cell_borders(bcell, color=NAVY, sz="4", val="none", sides=())
-    set_cell_margins(bcell, top=180, bottom=180, left=220, right=220)
-    bp = bcell.paragraphs[0]
-    bp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    br1 = bp.add_run("PEOPLE'S DEMOCRATIC REPUBLIC OF ALGERIA\n")
-    br1.font.name = FONT_BODY
-    br1.font.size = Pt(9.5)
-    br1.font.bold = True
-    br1.font.color.rgb = RGBColor(0xCB, 0xD5, 0xE1)
-    br2 = bp.add_run("MINISTRY OF HIGHER EDUCATION AND SCIENTIFIC RESEARCH\n")
-    br2.font.name = FONT_BODY
-    br2.font.size = Pt(10.5)
-    br2.font.bold = True
-    br2.font.color.rgb = RGB_WHITE
-    br3 = bp.add_run("National Higher School of Cybersecurity (ENSCS)")
-    br3.font.name = FONT_BODY
-    br3.font.size = Pt(12.5)
-    br3.font.bold = True
-    br3.font.color.rgb = RGBColor(0x5E, 0xEA, 0xD4)
-    set_col_widths(band, [17.0])
+    if NSCS_HEADER.exists():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(4)
+        p_logo.paragraph_format.space_after = Pt(6)
+        p_logo.add_run().add_picture(str(NSCS_HEADER), width=Cm(17.2))
+    else:
+        add_placeholder(doc, "[INSERT OFFICIAL NSCS HEADER LOGO]", height_cm=3.5)
 
-    # Spacer
-    sp = doc.add_paragraph()
-    sp.paragraph_format.space_before = Pt(65)
-    sp.paragraph_format.space_after = Pt(6)
-    sp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_mod = sp.add_run("MODULE: INTRODUCTION TO DATABASES  •  ACADEMIC YEAR 2026 / 2027")
-    r_mod.font.name = FONT_BODY
-    r_mod.font.size = Pt(10.5)
-    r_mod.font.bold = True
-    r_mod.font.color.rgb = RGB_TEAL
+    p_line = doc.add_paragraph()
+    p_line.paragraph_format.space_before = Pt(4)
+    p_line.paragraph_format.space_after = Pt(42)
+    add_bottom_rule(p_line, color=CHARCOAL, sz="8")
 
-    p_title = doc.add_paragraph()
-    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_title.paragraph_format.space_before = Pt(10)
-    p_title.paragraph_format.space_after = Pt(6)
-    rt = p_title.add_run("TECHNICAL PROJECT REPORT")
-    rt.font.name = FONT_BODY
-    rt.font.size = Pt(13)
-    rt.font.bold = True
-    rt.font.color.rgb = RGB_MUTED
+    p_mod = doc.add_paragraph()
+    p_mod.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_mod.paragraph_format.space_after = Pt(4)
+    rm = p_mod.add_run("Module: Introduction to Databases")
+    rm.font.name = FONT_BODY
+    rm.font.size = Pt(13)
+    rm.font.bold = True
+    rm.font.color.rgb = RGB_CHARCOAL
 
-    # Title card
-    tcard = doc.add_table(rows=1, cols=1)
-    tcard.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tc = tcard.cell(0, 0)
-    set_cell_shading(tc, ICE)
-    set_cell_borders(tc, color=BLUE, sz="18", val="single", sides=("top", "bottom"))
-    set_cell_margins(tc, top=280, bottom=280, left=260, right=260)
-    tp = tc.paragraphs[0]
-    tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    tp.paragraph_format.space_after = Pt(8)
-    r_top = tp.add_run("TOPIC 8")
-    r_top.font.name = FONT_BODY
-    r_top.font.size = Pt(12)
-    r_top.font.bold = True
-    r_top.font.color.rgb = RGB_BLUE
+    p_yr = doc.add_paragraph()
+    p_yr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_yr.paragraph_format.space_after = Pt(34)
+    ry = p_yr.add_run("Academic Year: 2026 / 2027")
+    ry.font.name = FONT_BODY
+    ry.font.size = Pt(11.5)
+    ry.font.color.rgb = RGB_GRAY
+
+    # Classic bordered title block (white background, thin charcoal/red borders)
+    tbox = doc.add_table(rows=1, cols=1)
+    tbox.alignment = WD_TABLE_ALIGNMENT.CENTER
+    tc = tbox.cell(0, 0)
+    set_cell_shading(tc, "FFFFFF")
+    set_cell_borders(tc, color=ACCENT_RED, sz="14", val="single", sides=("top", "bottom"))
+    set_cell_margins(tc, top=220, bottom=220, left=200, right=200)
+    tp1 = tc.paragraphs[0]
+    tp1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tp1.paragraph_format.space_after = Pt(6)
+    rt1 = tp1.add_run("MINI-PROJECT REPORT  —  TOPIC 8")
+    rt1.font.name = FONT_BODY
+    rt1.font.size = Pt(11.5)
+    rt1.font.bold = True
+    rt1.font.color.rgb = RGB_RED
     tp2 = tc.add_paragraph()
     tp2.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp2.paragraph_format.space_after = Pt(6)
-    r_main = tp2.add_run("ENSCS Internship Management System")
-    r_main.font.name = FONT_BODY
-    r_main.font.size = Pt(23)
-    r_main.font.bold = True
-    r_main.font.color.rgb = RGB_NAVY
+    rt2 = tp2.add_run("ENSCS Internship Management System")
+    rt2.font.name = FONT_BODY
+    rt2.font.size = Pt(22)
+    rt2.font.bold = True
+    rt2.font.color.rgb = RGB_BLACK
     tp3 = tc.add_paragraph()
     tp3.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r_sub = tp3.add_run(
-        "Normalized PostgreSQL 3NF Database, RBAC Security, Business-Rule Triggers,\n"
-        "Analytical Reporting Queries & Python Tkinter Desktop Application"
-    )
-    r_sub.font.name = FONT_BODY
-    r_sub.font.size = Pt(10.5)
-    r_sub.font.color.rgb = RGB_SLATE
-    set_col_widths(tcard, [17.0])
+    rt3 = tp3.add_run("PostgreSQL Database Design, Security, Analytical Queries & Tkinter Application")
+    rt3.font.name = FONT_BODY
+    rt3.font.size = Pt(11)
+    rt3.font.italic = True
+    rt3.font.color.rgb = RGB_GRAY
+    set_col_widths(tbox, [16.6])
 
-    sp2 = doc.add_paragraph()
-    sp2.paragraph_format.space_before = Pt(48)
-    sp2.paragraph_format.space_after = Pt(6)
+    p_sp = doc.add_paragraph()
+    p_sp.paragraph_format.space_before = Pt(46)
+    p_sp.paragraph_format.space_after = Pt(6)
 
-    # Metadata block
-    meta_rows = [
-        ["Instructor", "Dr. Djahida Belayadi"],
-        ["Group", "Group X  (replace with your official group number)"],
-        ["Database Engine", "PostgreSQL 14+ (validated on PostgreSQL 14.25 & 19.0)"],
-        ["Repository", "ENSCS-Internship-Management-System- (GitHub)"],
-    ]
-    add_styled_table(
+    # Clean supervision/group table
+    add_table(
         doc,
-        ["Project Information", "Details"],
-        meta_rows,
-        [5.0, 12.0],
-        font_size=9.5,
-        header_fill=BLUE,
-        space_after=14,
-        pad_v=85,
+        ["Field", "Information"],
+        [
+            ["Instructor", "Dr. Djahida Belayadi"],
+            ["Group", "Group X   (replace with official group number)"],
+            ["Database System", "PostgreSQL 14+  (tested on PostgreSQL 14.25 and 19.0)"],
+            ["Source Repository", "github.com/KoussaiCs00110/ENSCS-Internship-Management-System-"],
+        ],
+        [4.8, 11.8],
+        font_size=10.0,
+        space_after=18,
+        pad_v=78,
     )
 
-    # Team table
-    p_team = doc.add_paragraph()
-    p_team.paragraph_format.space_before = Pt(12)
-    p_team.paragraph_format.space_after = Pt(4)
-    rtm = p_team.add_run("Submitted by — Project Team Members")
-    rtm.font.name = FONT_BODY
-    rtm.font.size = Pt(10.5)
-    rtm.font.bold = True
-    rtm.font.color.rgb = RGB_NAVY
+    p_sub = doc.add_paragraph()
+    p_sub.paragraph_format.space_before = Pt(6)
+    p_sub.paragraph_format.space_after = Pt(4)
+    rs = p_sub.add_run("Prepared by:")
+    rs.font.name = FONT_BODY
+    rs.font.size = Pt(11)
+    rs.font.bold = True
+    rs.font.color.rgb = RGB_BLACK
 
-    team_rows = [
-        ["Person A", "akeb_abdelKarim  —  [Full Name]", "Database Architect (Day 1): ERD, 3NF schema, triggers, RBAC"],
-        ["Person B", "bel_Koussai  —  [Full Name]", "GUI & Backend Developer (Day 2): Tkinter app, psycopg2, bcrypt"],
-        ["Person C", "kred_abdeRrahim  —  [Full Name]", "Data & Report Lead (Day 3): seed.sql, queries.sql, Report.docx"],
-    ]
-    add_styled_table(
+    add_table(
         doc,
-        ["Role", "Team Member / GitHub Handle", "Owned Folder & Core Deliverables"],
-        team_rows,
-        [2.4, 6.4, 8.2],
-        font_size=8.8,
-        header_fill=NAVY,
-        space_after=24,
-        pad_v=80,
+        ["Member", "Name / GitHub Handle", "Main Contribution"],
+        [
+            ["Person A", "akeb_abdelKarim  [Full Name]", "ER & relational diagrams, schema.sql, triggers, security_roles.sql"],
+            ["Person B", "bel_Koussai  [Full Name]", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"],
+            ["Person C", "kred_abdeRrahim  [Full Name]", "seed.sql, queries.sql, verify_constraints.sql, Report.docx"],
+        ],
+        [2.3, 6.2, 8.1],
+        font_size=9.2,
+        space_after=30,
+        pad_v=70,
     )
 
-    # Bottom footer line on cover
-    p_cov_f = doc.add_paragraph()
-    p_cov_f.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cov_f.paragraph_format.space_before = Pt(40)
-    rcf = p_cov_f.add_run("Sidi Abdellah, Algiers, Algeria  •  December 2026")
-    rcf.font.name = FONT_BODY
-    rcf.font.size = Pt(9.5)
-    rcf.font.color.rgb = RGB_MUTED
+    p_date = doc.add_paragraph()
+    p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_date.paragraph_format.space_before = Pt(42)
+    rd = p_date.add_run("Sidi Abdellah, Algiers  —  December 2026")
+    rd.font.name = FONT_BODY
+    rd.font.size = Pt(10.5)
+    rd.font.color.rgb = RGB_GRAY
 
     # =======================================================================
-    # PAGE 2 — SECTION 1: PROBLEM ANALYSIS & SECTION 2: CONCEPTUAL DESIGN
+    # PAGE 2 — 1. PROBLEM ANALYSIS & 2. CONCEPTUAL DESIGN
     # =======================================================================
-    add_section_heading(doc, "1.", "Problem Analysis & Objectives", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "1.", "Problem Analysis and Objectives", page_break=True, space_before=0)
+    add_para(
         doc,
-        "The ENSCS Internship Management System centralizes the full lifecycle of engineering internships "
-        "managed by the school's internship office: tracking partner companies, publishing capacity-limited "
-        "internship offers, processing student applications, recording placements, and storing supervisor "
-        "evaluations. Manual spreadsheets cannot reliably enforce cross-table rules such as preventing a "
-        "student from holding two simultaneous active internships or blocking evaluations for cancelled placements."
+        "At ENSCS, managing student internships with spreadsheets quickly becomes messy once dozens of "
+        "students apply to offers from different companies at the same time. Spreadsheets cannot properly "
+        "block duplicate applications, prevent a student from starting two active internships at once, or "
+        "stop someone from typing an invalid grade like 25/20. The goal of our project (Topic 8) is to replace "
+        "manual tracking with a normalized PostgreSQL database connected to a desktop application used by the "
+        "internship office."
     )
 
-    add_sub_heading(doc, "1.1 Core Project Objectives", space_before=5)
-    add_bullet(doc, "Data Integrity in 3NF: ", "Eliminate redundancy and update anomalies across 7 normalized tables with explicit PK, FK, UNIQUE, NOT NULL, and CHECK constraints.")
-    add_bullet(doc, "Database-Level Business Rules: ", "Enforce the Topic 8 uniqueness challenge (at most one ACTIVE or VALIDATED internship per student) directly inside PostgreSQL via a partial unique index and 7 validation/lifecycle triggers.")
-    add_bullet(doc, "Decision-Support Analytics: ", "Provide 8 SQL queries (5 auto-loaded into the GUI Dashboard) covering active placements, company rankings, open slot capacity, student eligibility, acceptance rates, and supervisor workload.")
-    add_bullet(doc, "Defense-in-Depth Security: ", "Apply least-privilege RBAC roles (internship_admin vs. internship_readonly), bcrypt password hashing (cost 12), and parameterized %s queries to mitigate SQL injection.")
-    add_bullet(doc, "Semester 2 Java OOP Continuity: ", "Because all business rules, constraints, and RBAC live cleanly inside PostgreSQL, the exact same database schema and seed data can be reused unchanged by a Semester 2 Java OOP (JDBC/JavaFX) client without redesigning the data layer.")
+    add_heading_2(doc, "1.1 Main Objectives", space_before=5)
+    add_item(doc, "Build a clean Third Normal Form (3NF) schema covering administrators, students, partner companies, offers, applications, internships, and evaluations.")
+    add_item(doc, "Enforce business rules directly inside PostgreSQL instead of trusting the UI alone, especially the Topic 8 rule allowing at most one ACTIVE or VALIDATED internship per student.")
+    add_item(doc, "Populate the database with realistic Algerian and cybersecurity internship data (seed.sql) and write 8 analytical SQL queries, with 5 tagged so the GUI Dashboard can load them automatically.")
+    add_item(doc, "Secure access using least-privilege PostgreSQL roles, bcrypt password hashing, and parameterized psycopg2 queries.")
+    add_item(doc, "Keep all database logic self-contained so it can be reused next semester in our Java OOP course (JDBC / JavaFX) without changing the schema or seed data.")
 
-    add_sub_heading(doc, "1.2 Technology Stack Justification", space_before=5)
-    stack_rows = [
-        ["PostgreSQL 14+", "Relational DBMS", "Native support for partial unique indexes, PL/pgSQL triggers, IDENTITY keys, FILTER aggregates, and strict role-based GRANT/REVOKE security."],
-        ["Python 3.10+ & Tkinter", "Desktop GUI", "Cross-platform standard-library GUI requiring zero heavy browser dependencies; fast prototyping for Login, CRUD tabs, and Dashboard views."],
-        ["psycopg2", "Database Driver", "Mature PostgreSQL adapter supporting server-side parameter binding (%s), clean transaction rollbacks, and typed exception handling (UniqueViolation, RaiseException)."],
-        ["bcrypt (cost 12)", "Password Hashing", "Industry-standard adaptive hashing with per-password random salts; protects administrator credentials in the admins table against rainbow-table and brute-force attacks."],
-    ]
-    add_styled_table(
+    add_heading_2(doc, "1.2 Choice of Tools", space_before=5)
+    add_table(
         doc,
-        ["Technology", "Layer", "Justification"],
-        stack_rows,
-        [3.6, 2.8, 10.6],
-        font_size=8.0,
-        space_after=4,
-        pad_v=36,
+        ["Tool", "Role", "Why we chose it"],
+        [
+            ["PostgreSQL 14+", "DBMS", "Supports partial unique indexes, PL/pgSQL triggers, IDENTITY keys, FILTER clauses, and proper GRANT/REVOKE role security."],
+            ["Python 3.10+ & Tkinter", "Desktop UI", "Already included with Python, easy to run on any student laptop without extra setup, and fast enough to build Login, CRUD forms, and a query viewer."],
+            ["psycopg2", "DB Connector", "Standard PostgreSQL library for Python with safe %s parameter binding and clear exception types (e.g. UniqueViolation, RaiseException)."],
+            ["bcrypt (cost 12)", "Password Hashing", "Salted adaptive hashing so administrator passwords are never stored in plain text inside the admins table."],
+        ],
+        [3.6, 2.7, 10.7],
+        font_size=8.6,
+        pad_v=40,
     )
 
-    add_section_heading(doc, "2.", "Conceptual Design (E-R Diagram)", space_before=6)
-    add_body(
+    add_heading_1(doc, "2.", "Conceptual Design (E-R Diagram)", space_before=9)
+    add_para(
         doc,
-        "The conceptual model captures 7 entities managed by the internship office. Note that only office "
-        "administrators log in to the desktop application (admins), while students are managed records "
-        "without login credentials. Weak entities include applications (identified jointly by student_id and "
-        "offer_id) and evaluations (identified 1-to-1 by internship_id).",
-        space_after=3,
-        size=8.9,
+        "Before writing SQL, Person A modelled the domain as an Entity-Relationship diagram (shown full page "
+        "on the next sheet so every label is easy to read). In the E-R model, USER is specialized disjointly "
+        "into ADMIN and STUDENT. When mapping that to PostgreSQL, we implemented two separate tables: admins "
+        "(office accounts that log in to the app) and students (records managed by the office with no login "
+        "credentials). APPLICATION and EVALUATION are weak entities because neither makes sense without its "
+        "parent entity."
     )
 
-    card_rows = [
-        ["companies — offers", "1 : N", "A company publishes zero or more offers; every offer belongs to exactly one company (ON DELETE RESTRICT)."],
-        ["students — offers (via applications)", "M : N", "A student may apply to many offers and an offer receives many applications; composite PK prevents duplicate applications."],
-        ["applications — internships", "1 : 0..1", "An internship placement references its matching (student_id, offer_id) application via a composite FK; trigger requires ACCEPTED status."],
-        ["internships — evaluations", "1 : 0..1", "Each non-cancelled internship receives at most one supervisor evaluation; deleting an internship cascades to its evaluation."],
-        ["admins (standalone)", "—", "Stores office login accounts (email + bcrypt password_hash) separated from domain tables for least-privilege access."],
-    ]
-    add_styled_table(
+    add_table(
         doc,
-        ["Relationship", "Cardinality", "Business Meaning"],
-        card_rows,
-        [4.8, 1.9, 10.3],
-        font_size=7.9,
+        ["Relationship", "Cardinality", "Short explanation"],
+        [
+            ["COMPANY publishes OFFER", "1 : N", "A company can post multiple offers; each offer belongs to one company."],
+            ["STUDENT applies to OFFER (APPLICATION)", "M : N", "One student can apply to several offers and one offer gets several applications. Key is (student_id, offer_id)."],
+            ["APPLICATION leads to INTERNSHIP", "1 : 0..1", "An accepted application can lead to one placement, linked by a composite foreign key."],
+            ["INTERNSHIP has EVALUATION", "1 : 0..1", "A non-cancelled internship gets at most one supervisor evaluation."],
+            ["USER specialization (ADMIN / STUDENT)", "Disjoint", "Mapped to two separate tables so office login hashes stay isolated from student records."],
+        ],
+        [5.6, 2.0, 9.4],
+        font_size=8.5,
         center_cols={1},
-        space_after=3,
-        pad_v=32,
+        pad_v=40,
     )
 
-    p_er_break = doc.add_paragraph()
-    p_er_break.paragraph_format.page_break_before = True
-    p_er_break.paragraph_format.space_before = Pt(0)
-    p_er_break.paragraph_format.space_after = Pt(4)
-    p_er_break.paragraph_format.keep_with_next = True
-    r_er_h = p_er_break.add_run("2.1  Entity-Relationship Diagram (Full-Page View)")
-    r_er_h.font.name = FONT_BODY
-    r_er_h.font.size = Pt(11.5)
-    r_er_h.font.bold = True
-    r_er_h.font.color.rgb = RGB_BLUE
+    add_para(
+        doc,
+        "Note on derived attributes: remaining_places appears dashed in the E-R diagram because it is "
+        "calculated on the fly as capacity minus accepted applications, never stored as a column in offers.",
+        size=9.2,
+        italic=True,
+    )
 
-    add_fitted_image(
+    # =======================================================================
+    # PAGE 3 — FULL-PAGE E-R DIAGRAM
+    # =======================================================================
+    p_er = doc.add_paragraph()
+    p_er.paragraph_format.page_break_before = True
+    p_er.paragraph_format.space_before = Pt(0)
+    p_er.paragraph_format.space_after = Pt(4)
+    p_er.paragraph_format.keep_with_next = True
+    r_er = p_er.add_run("2.1  Entity-Relationship Diagram")
+    r_er.font.name = FONT_BODY
+    r_er.font.size = Pt(11.5)
+    r_er.font.bold = True
+    r_er.font.color.rgb = RGB_CHARCOAL
+
+    add_image(
         doc,
         ER_DIAGRAM,
-        max_width_cm=16.8,
-        max_height_cm=22.5,
-        caption="Figure 1: Entity-Relationship Diagram (source: 01_akeb_abdelKarim_db/diagrams/er_diagram.png).",
+        max_w_cm=16.8,
+        max_h_cm=22.4,
+        caption="Figure 1: E-R diagram of the ENSCS Internship Management System (01_akeb_abdelKarim_db/diagrams/er_diagram.png).",
     )
 
     # =======================================================================
-    # PAGE 3 — SECTION 3: LOGICAL DESIGN & 3NF NORMALIZATION PROOF
+    # PAGE 4 — 3. LOGICAL DESIGN & 3NF PROOF
     # =======================================================================
-    add_section_heading(doc, "3.", "Logical Design & 3NF Normalization Proof", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "3.", "Logical Design and 3NF Normalization", page_break=True, space_before=0)
+    add_para(
         doc,
-        "Mapping the E-R model into PostgreSQL yields 7 strictly normalized tables (Third Normal Form) "
-        "plus 1 read-only reporting view (v_internship_evaluations). Primary keys are underlined in bold "
-        "notation below; foreign keys are marked with (FK)."
+        "Translating the E-R diagram gives 7 relational tables plus one reporting view "
+        "(v_internship_evaluations). Below is the relational notation matching 01_akeb_abdelKarim_db/sql/schema.sql:"
     )
 
-    add_sub_heading(doc, "3.1 Relational Schema Notation", space_before=4)
-    rel_text = (
+    add_code_box(
+        doc,
         "admins       (admin_id PK, email UNIQUE, password_hash, full_name)\n"
         "students     (student_id PK, email UNIQUE, full_name, program, year)\n"
         "companies    (company_id PK, name UNIQUE, sector, phone, email, address)\n"
-        "offers       (offer_id PK, company_id FK→companies, title, description, location, start_date, end_date, capacity, status)\n"
-        "applications (student_id PK/FK→students, offer_id PK/FK→offers, motivation, status, applied_date)\n"
-        "internships  (internship_id PK, (student_id, offer_id) FK→applications, status, start_date, end_date)\n"
-        "evaluations  (internship_id PK/FK→internships, supervisor_name, score, comments, eval_date)\n\n"
-        "VIEW v_internship_evaluations AS\n"
-        "  JOIN internships + students + offers + companies + LEFT JOIN evaluations\n"
-        "  (projects student_name, company_name, offer_title, internship_status, supervisor_name, score, comments, eval_date)"
+        "offers       (offer_id PK, company_id FK->companies, title, description, location, start_date, end_date, capacity, status)\n"
+        "applications (student_id PK/FK->students, offer_id PK/FK->offers, motivation, status, applied_date)\n"
+        "internships  (internship_id PK, (student_id, offer_id) FK->applications, status, start_date, end_date)\n"
+        "evaluations  (internship_id PK/FK->internships, supervisor_name, score, comments, eval_date)\n\n"
+        "View: v_internship_evaluations  (joins internships, students, offers, companies, LEFT JOIN evaluations)",
     )
-    add_code_block(doc, rel_text)
 
-    add_fitted_image(
+    add_image(
         doc,
         REL_DIAGRAM,
-        max_width_cm=15.4,
-        max_height_cm=5.6,
-        caption="Figure 2: Relational Schema Diagram (source: 01_akeb_abdelKarim_db/diagrams/relational_schema.png).",
+        max_w_cm=15.4,
+        max_h_cm=5.7,
+        caption="Figure 2: Relational schema diagram (01_akeb_abdelKarim_db/diagrams/relational_schema.png).",
     )
 
-    add_sub_heading(doc, "3.2 Formal Normalization Proof (1NF → 2NF → 3NF)", space_before=3)
-    norm_rows = [
-        [
-            "1NF\n(Atomicity)",
-            "Every attribute stores a single atomic value with no repeating groups or comma-separated lists. "
-            "Multiple applications per student or multiple offers per company are decomposed into separate rows "
-            "in applications and offers, each with a well-defined primary key.",
-        ],
-        [
-            "2NF\n(No Partial FD)",
-            "Six tables use single-column primary keys (admins, students, companies, offers, internships, evaluations), "
-            "so partial functional dependencies are impossible. The only composite PK is applications(student_id, offer_id): "
-            "motivation, status, and applied_date all depend on the ENTIRE pair (student_id, offer_id) — not on the student "
-            "alone or the offer alone. Student attributes (full_name, program, year) live strictly in students; offer attributes "
-            "(title, capacity, dates) live strictly in offers.",
-        ],
-        [
-            "3NF\n(No Transitive FD)",
-            "Every non-key attribute depends directly on the key, the whole key, and nothing but the key. "
-            "Company contact details (sector, phone, email, address) are kept in companies rather than duplicated in offers "
-            "(preventing offer → company_id → phone). Derived attributes such as remaining_places (capacity − accepted count) "
-            "are NOT stored on offers; they are computed dynamically in SQL queries to prevent inconsistency. Similarly, "
-            "v_internship_evaluations computes combined placement-and-grade reporting dynamically via JOINs.",
-        ],
-    ]
-    add_styled_table(
+    add_heading_2(doc, "3.1 Why Our Schema Is in 3NF", space_before=4)
+    add_table(
         doc,
-        ["Normal Form", "Verification Across All 7 Tables"],
-        norm_rows,
-        [3.1, 13.9],
-        font_size=8.2,
-        space_after=4,
-        pad_v=42,
+        ["Normal Form", "Check on our 7 tables"],
+        [
+            [
+                "1NF",
+                "All columns hold single atomic values. There are no repeating groups or comma-separated lists "
+                "anywhere; for example, a student applying to several offers creates one row per application.",
+            ],
+            [
+                "2NF",
+                "Six tables have a single-column primary key, so partial dependencies cannot occur. The only "
+                "composite primary key is applications(student_id, offer_id). Its non-key attributes "
+                "(motivation, status, applied_date) depend on the whole pair, not on student_id or offer_id alone. "
+                "Student details stay in students and offer details stay in offers.",
+            ],
+            [
+                "3NF",
+                "No non-key attribute depends on another non-key attribute. Company details (sector, phone, email, "
+                "address) are stored only in companies, not repeated inside offers, avoiding the transitive chain "
+                "offer_id -> company_id -> phone. Also, remaining_places is computed in SQL queries rather than "
+                "stored, so it can never fall out of sync when an application is accepted.",
+            ],
+        ],
+        [2.6, 14.4],
+        font_size=8.6,
+        pad_v=46,
     )
 
-    add_sub_heading(doc, "3.3 Key Referential Integrity Highlights", space_before=4)
-    add_bullet(doc, "Composite Foreign Key on internships: ", "internships(student_id, offer_id) REFERENCES applications(student_id, offer_id) guarantees at the structural level that an internship can never exist for a student/offer pair without a corresponding application record (ON DELETE RESTRICT ON UPDATE CASCADE).")
-    add_bullet(doc, "Weak Entity Evaluations: ", "Using internship_id directly as the PRIMARY KEY of evaluations enforces a strict maximum of one evaluation per internship without introducing a redundant surrogate key.")
-    add_bullet(doc, "No Redundant Columns: ", "supervisor_name belongs exclusively to evaluations (not duplicated on internships), and remaining_places is derived dynamically rather than persisted.")
+    add_heading_2(doc, "3.2 Important Integrity Decisions", space_before=4)
+    add_item(doc, "Composite foreign key on internships: (student_id, offer_id) references applications(student_id, offer_id), so a placement can never point to a missing application.")
+    add_item(doc, "evaluations uses internship_id directly as its PRIMARY KEY, guaranteeing at most one evaluation per internship without adding an extra unused ID column.")
+    add_item(doc, "supervisor_name is kept only in evaluations so it is not duplicated in two tables.")
 
     # =======================================================================
-    # PAGES 4–5 — SECTION 4: DATA DICTIONARY (ALL 7 REAL TABLES)
+    # PAGE 5 — 4. DATA DICTIONARY (TABLES 1–4)
     # =======================================================================
-    add_section_heading(doc, "4.", "Data Dictionary (Complete 3NF Schema)", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "4.", "Data Dictionary", page_break=True, space_before=0)
+    add_para(
         doc,
-        "The following tables document the exact column names, PostgreSQL data types, and integrity "
-        "constraints implemented in 01_akeb_abdelKarim_db/sql/schema.sql (commit 1ec8aa3)."
+        "Exact table definitions taken from 01_akeb_abdelKarim_db/sql/schema.sql (commit 1ec8aa3)."
     )
 
-    dd_tables = [
-        ("Table 1 — admins (Office Login Accounts)", [
+    dd_part1 = [
+        ("Table 1: admins (office login accounts)", [
             ["admin_id", "INTEGER", "PK, GENERATED BY DEFAULT AS IDENTITY"],
-            ["email", "VARCHAR(150)", "NOT NULL, UNIQUE, CHECK (chk_admins_email regex)"],
+            ["email", "VARCHAR(150)", "NOT NULL, UNIQUE, CHECK regex (chk_admins_email)"],
             ["password_hash", "VARCHAR(255)", "NOT NULL (bcrypt hash, cost 12)"],
             ["full_name", "VARCHAR(120)", "NOT NULL"],
         ]),
-        ("Table 2 — students (Managed Student Records)", [
+        ("Table 2: students (student records managed by the office)", [
             ["student_id", "INTEGER", "PK, GENERATED BY DEFAULT AS IDENTITY"],
-            ["email", "VARCHAR(150)", "NOT NULL, UNIQUE, CHECK (chk_students_email regex)"],
+            ["email", "VARCHAR(150)", "NOT NULL, UNIQUE, CHECK regex (chk_students_email)"],
             ["full_name", "VARCHAR(120)", "NOT NULL"],
             ["program", "VARCHAR(100)", "NOT NULL"],
             ["year", "SMALLINT", "NOT NULL, CHECK (year BETWEEN 1 AND 5)  [1=1CP .. 5=3CS]"],
         ]),
-        ("Table 3 — companies (Partner Organizations)", [
+        ("Table 3: companies (partner organizations)", [
             ["company_id", "INTEGER", "PK, GENERATED BY DEFAULT AS IDENTITY"],
             ["name", "VARCHAR(150)", "NOT NULL, UNIQUE"],
             ["sector", "VARCHAR(100)", "Nullable"],
@@ -828,9 +756,9 @@ def build_report() -> None:
             ["email", "VARCHAR(150)", "Nullable, CHECK (email IS NULL OR regex)"],
             ["address", "VARCHAR(255)", "Nullable"],
         ]),
-        ("Table 4 — offers (Internship Offers)", [
+        ("Table 4: offers (published internship offers)", [
             ["offer_id", "INTEGER", "PK, GENERATED BY DEFAULT AS IDENTITY"],
-            ["company_id", "INTEGER", "NOT NULL, FK → companies(company_id) ON DELETE RESTRICT ON UPDATE CASCADE"],
+            ["company_id", "INTEGER", "NOT NULL, FK -> companies(company_id) ON DELETE RESTRICT ON UPDATE CASCADE"],
             ["title", "VARCHAR(150)", "NOT NULL"],
             ["description", "TEXT", "Nullable"],
             ["location", "VARCHAR(150)", "Nullable"],
@@ -840,304 +768,287 @@ def build_report() -> None:
             ["status", "VARCHAR(10)", "NOT NULL, DEFAULT 'OPEN', CHECK (status IN ('OPEN', 'CLOSED'))"],
         ]),
     ]
-    for heading, rows in dd_tables:
-        add_sub_heading(doc, heading, space_before=6)
-        add_styled_table(
-            doc,
-            ["Column Name", "Data Type", "Constraints & Notes"],
-            rows,
-            [3.6, 3.0, 10.4],
-            font_size=8.2,
-            mono_cols={0, 1},
-            space_after=5,
-            pad_v=48,
-        )
+    for title, rows in dd_part1:
+        add_heading_2(doc, title, space_before=6)
+        add_table(doc, ["Column", "Type", "Constraints"], rows, [3.4, 3.0, 10.6], font_size=8.4, mono_cols={0, 1}, pad_v=40)
 
-    add_section_heading(doc, "4.", "Data Dictionary (Continued)", space_before=0, page_break=True)
-    dd_tables_2 = [
-        ("Table 5 — applications (Weak Entity — Composite Primary Key)", [
-            ["student_id", "INTEGER", "PK (1/2), NOT NULL, FK → students(student_id) ON DELETE CASCADE ON UPDATE CASCADE"],
-            ["offer_id", "INTEGER", "PK (2/2), NOT NULL, FK → offers(offer_id) ON DELETE CASCADE ON UPDATE CASCADE"],
+    # =======================================================================
+    # PAGE 6 — 4. DATA DICTIONARY (TABLES 5–7 & SEED SUMMARY)
+    # =======================================================================
+    add_heading_1(doc, "4.", "Data Dictionary (continued)", page_break=True, space_before=0)
+    dd_part2 = [
+        ("Table 5: applications (weak entity, composite key)", [
+            ["student_id", "INTEGER", "PK (1/2), NOT NULL, FK -> students(student_id) ON DELETE CASCADE ON UPDATE CASCADE"],
+            ["offer_id", "INTEGER", "PK (2/2), NOT NULL, FK -> offers(offer_id) ON DELETE CASCADE ON UPDATE CASCADE"],
             ["motivation", "TEXT", "Nullable"],
-            ["status", "VARCHAR(12)", "NOT NULL, DEFAULT 'PENDING', CHECK (status IN ('PENDING','ACCEPTED','REJECTED','WITHDRAWN'))"],
+            ["status", "VARCHAR(12)", "NOT NULL, DEFAULT 'PENDING', CHECK (IN 'PENDING','ACCEPTED','REJECTED','WITHDRAWN')"],
             ["applied_date", "DATE", "NOT NULL, DEFAULT CURRENT_DATE"],
         ]),
-        ("Table 6 — internships (Placements — Composite FK + Partial Unique Index)", [
+        ("Table 6: internships (placements + partial unique index)", [
             ["internship_id", "INTEGER", "PK, GENERATED BY DEFAULT AS IDENTITY"],
-            ["student_id", "INTEGER", "NOT NULL, composite FK (1/2) → applications(student_id, offer_id)"],
-            ["offer_id", "INTEGER", "NOT NULL, composite FK (2/2) → applications(student_id, offer_id)"],
-            ["status", "VARCHAR(10)", "NOT NULL, DEFAULT 'ACTIVE', CHECK (status IN ('ACTIVE','VALIDATED','COMPLETED','CANCELLED'))"],
+            ["student_id", "INTEGER", "NOT NULL, composite FK (1/2) -> applications(student_id, offer_id)"],
+            ["offer_id", "INTEGER", "NOT NULL, composite FK (2/2) -> applications(student_id, offer_id)"],
+            ["status", "VARCHAR(10)", "NOT NULL, DEFAULT 'ACTIVE', CHECK (IN 'ACTIVE','VALIDATED','COMPLETED','CANCELLED')"],
             ["start_date", "DATE", "NOT NULL"],
             ["end_date", "DATE", "NOT NULL, CHECK (end_date > start_date)"],
-            ["[partial index]", "UNIQUE INDEX", "uq_one_active_internship_per_student ON (student_id) WHERE status IN ('ACTIVE','VALIDATED')"],
+            ["[unique index]", "PARTIAL INDEX", "uq_one_active_internship_per_student ON (student_id) WHERE status IN ('ACTIVE','VALIDATED')"],
         ]),
-        ("Table 7 — evaluations (Weak Entity — One Evaluation per Internship)", [
-            ["internship_id", "INTEGER", "PK, NOT NULL, FK → internships(internship_id) ON DELETE CASCADE ON UPDATE CASCADE"],
+        ("Table 7: evaluations (one evaluation per internship)", [
+            ["internship_id", "INTEGER", "PK, NOT NULL, FK -> internships(internship_id) ON DELETE CASCADE ON UPDATE CASCADE"],
             ["supervisor_name", "VARCHAR(120)", "NOT NULL"],
             ["score", "NUMERIC(4,2)", "NOT NULL, CHECK (score >= 0 AND score <= 20)"],
             ["comments", "TEXT", "Nullable"],
             ["eval_date", "DATE", "NOT NULL, DEFAULT CURRENT_DATE"],
         ]),
     ]
-    for heading, rows in dd_tables_2:
-        add_sub_heading(doc, heading, space_before=4)
-        add_styled_table(
-            doc,
-            ["Column Name", "Data Type", "Constraints & Notes"],
-            rows,
-            [3.6, 3.0, 10.4],
-            font_size=8.0,
-            mono_cols={0, 1},
-            space_after=3,
-            pad_v=34,
-        )
+    for title, rows in dd_part2:
+        add_heading_2(doc, title, space_before=4)
+        add_table(doc, ["Column", "Type", "Constraints"], rows, [3.4, 3.0, 10.6], font_size=8.2, mono_cols={0, 1}, pad_v=32, space_after=3)
 
-    add_sub_heading(doc, "Reporting View — v_internship_evaluations", space_before=4)
-    add_body(
+    add_heading_2(doc, "Reporting view: v_internship_evaluations", space_before=4)
+    add_para(
         doc,
-        "A unified read-only SQL view joining internships (i), students (s), offers (o), companies (c), "
-        "and a LEFT JOIN to evaluations (e). It exposes 15 columns for reporting, the GUI Dashboard, and "
-        "the internship_readonly audit role without exposing any credentials from admins.",
+        "Joins internships, students, offers, companies, and LEFT JOIN evaluations (15 columns). "
+        "It gives the GUI and the read-only reporting role a single place to inspect placements and grades "
+        "without ever touching the admins table.",
+        size=9.2,
         space_after=3,
-        size=8.9,
     )
-    add_styled_table(
+
+    add_table(
         doc,
-        ["Seeded Dataset Summary (03_kred_abdeRrahim_data_report/sql/seed.sql)", "Rows", "Key Distribution / Notes"],
+        ["Seeded table (seed.sql)", "Rows", "Contents"],
         [
-            ["admins", "5", "admin1..admin5@enscs.edu.dz (bcrypt cost-12 hash for Admin@123)"],
-            ["students", "20", "student1..student20@enscs.edu.dz; year 1..5 (1CP..3CS)"],
-            ["companies", "16", "Algerian & cybersecurity firms across 6 cities (Alger, Oran, Sétif, Béjaïa, BBA, Constantine)"],
-            ["offers", "20", "10 CLOSED (past 2026) + 10 OPEN (upcoming with remaining capacity)"],
-            ["applications", "35", "18 ACCEPTED, 5 PENDING (valid open offers), 7 REJECTED, 5 WITHDRAWN"],
-            ["internships", "18", "10 COMPLETED, 5 VALIDATED, 2 ACTIVE, 1 CANCELLED (all backed by ACCEPTED apps)"],
-            ["evaluations", "15", "Only COMPLETED/VALIDATED internships; scores 12.33–17.83 (avg 15.37)"],
+            ["admins", "5", "admin1..admin5@enscs.edu.dz (real bcrypt hash for Admin@123)"],
+            ["students", "20", "student1..student20@enscs.edu.dz across years 1 to 5 (1CP–3CS)"],
+            ["companies", "16", "Algerian and cybersecurity companies in 6 cities (Alger, Oran, Sétif, Béjaïa, BBA, Constantine)"],
+            ["offers", "20", "10 CLOSED (past 2026 sessions) and 10 OPEN (upcoming with free slots)"],
+            ["applications", "35", "18 ACCEPTED, 5 PENDING, 7 REJECTED, 5 WITHDRAWN"],
+            ["internships", "18", "10 COMPLETED, 5 VALIDATED, 2 ACTIVE, 1 CANCELLED"],
+            ["evaluations", "15", "Non-cancelled COMPLETED/VALIDATED internships; scores 12.33 to 17.83 (avg 15.37)"],
         ],
-        [7.6, 1.5, 7.9],
-        font_size=8.0,
+        [5.6, 1.5, 9.9],
+        font_size=8.2,
         center_cols={1},
+        pad_v=30,
         space_after=2,
-        pad_v=32,
     )
 
     # =======================================================================
-    # PAGE 6 — SECTION 5: DATABASE CHALLENGE SOLUTION (TOPIC 8)
+    # PAGE 7 — 5. DATABASE CHALLENGE SOLUTION (TOPIC 8)
     # =======================================================================
-    add_section_heading(doc, "5.", "Database Challenge Solution (Topic 8)", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "5.", "Database Challenge Solution (Topic 8)", page_break=True, space_before=0)
+    add_para(
         doc,
-        "Topic 8's signature database challenge is preventing a student from holding more than one active "
-        "or validated internship simultaneously while still allowing full historical records (COMPLETED and "
-        "CANCELLED placements). A standard UNIQUE(student_id) constraint would fail because it blocks "
-        "returning students from completing multiple internships across academic years."
+        "The main database rule for Topic 8 is simple to state: a student cannot hold more than one "
+        "ACTIVE or VALIDATED internship at the same time, while still keeping their older COMPLETED or "
+        "CANCELLED placements as history. A plain UNIQUE(student_id) constraint would be too strict because "
+        "it would stop returning students from doing a second internship the following year."
     )
 
-    add_sub_heading(doc, "5.1 Partial Unique Index (Primary Enforcement)", space_before=5)
-    add_code_block(
+    add_heading_2(doc, "5.1 Partial Unique Index", space_before=4)
+    add_code_box(
         doc,
         "CREATE UNIQUE INDEX uq_one_active_internship_per_student\n"
         "    ON internships (student_id)\n"
         "    WHERE status IN ('ACTIVE', 'VALIDATED');",
     )
-    add_body(
+    add_para(
         doc,
-        "Only rows whose status is ACTIVE or VALIDATED enter the index B-tree. As a result, Yacine Benali "
-        "(student_id = 1) legitimately holds COMPLETED internship_id = 1 (offer 1) alongside ACTIVE "
-        "internship_id = 17 (offer 11), while any attempt to insert or transition a second ACTIVE/VALIDATED "
-        "row for student_id = 1 immediately raises SQLSTATE 23505 (UniqueViolation)."
+        "Only ACTIVE and VALIDATED rows are indexed. In our seed data, Yacine Benali (student_id = 1) has "
+        "COMPLETED internship_id = 1 and ACTIVE internship_id = 17 with no conflict. Adding a second ACTIVE "
+        "or VALIDATED row for the same student immediately raises PostgreSQL UniqueViolation (SQLSTATE 23505)."
     )
 
-    add_sub_heading(doc, "5.2 PL/pgSQL Business-Rule Triggers (7 Active Triggers)", space_before=5)
-    trig_rows = [
-        ["trg_applications_before_insert", "BEFORE INSERT on applications", "For PENDING rows, requires an OPEN offer and checks the student has no ACTIVE/VALIDATED internship."],
-        ["trg_applications_before_update", "BEFORE UPDATE on applications", "Blocks PK edits; only PENDING may change; ACCEPTED requires OPEN offer, free capacity, and no active internship."],
-        ["trg_applications_after_update", "AFTER UPDATE on applications", "Accepting an application auto-creates an ACTIVE internship using offer dates; auto-closes the offer when full."],
-        ["trg_offers_before_update", "BEFORE UPDATE on offers", "Prevents changing company_id; blocks reducing capacity below the number of ACCEPTED applications."],
-        ["trg_internships_before_insert", "BEFORE INSERT on internships", "Requires an existing ACCEPTED application for the exact (student_id, offer_id) pair."],
-        ["trg_internships_before_update", "BEFORE UPDATE on internships", "Blocks key edits; enforces valid state machine: ACTIVE → VALIDATED|CANCELLED; VALIDATED → COMPLETED|CANCELLED."],
-        ["trg_evaluations_before_insert_update", "BEFORE INSERT/UPDATE on evaluations", "Raises an exception when attempting to evaluate a CANCELLED internship."],
-    ]
-    add_styled_table(
+    add_heading_2(doc, "5.2 PL/pgSQL Triggers (schema.sql)", space_before=4)
+    add_table(
         doc,
-        ["Trigger Name", "Event & Table", "Enforced Business Rule"],
-        trig_rows,
-        [5.8, 3.8, 7.4],
-        font_size=7.6,
+        ["Trigger", "Event", "What it enforces"],
+        [
+            ["trg_applications_before_insert", "BEFORE INSERT (applications)", "PENDING applications require an OPEN offer and no active/validated internship for that student."],
+            ["trg_applications_before_update", "BEFORE UPDATE (applications)", "Locks PK; only PENDING can change; ACCEPTED checks offer OPEN, free capacity, and no active placement."],
+            ["trg_applications_after_update", "AFTER UPDATE (applications)", "When set to ACCEPTED, auto-creates an ACTIVE internship and closes the offer if full."],
+            ["trg_offers_before_update", "BEFORE UPDATE (offers)", "Blocks changing company_id and prevents lowering capacity below accepted applications."],
+            ["trg_internships_before_insert", "BEFORE INSERT (internships)", "Blocks creating an internship unless the matching application is ACCEPTED."],
+            ["trg_internships_before_update", "BEFORE UPDATE (internships)", "Locks keys; allows only ACTIVE -> VALIDATED/CANCELLED and VALIDATED -> COMPLETED/CANCELLED."],
+            ["trg_evaluations_before_insert_update", "BEFORE INS/UPD (evaluations)", "Blocks inserting or editing an evaluation on a CANCELLED internship."],
+        ],
+        [5.9, 3.9, 7.2],
+        font_size=7.8,
         mono_cols={0},
-        space_after=4,
-        pad_v=34,
-    )
-
-    add_sub_heading(doc, "5.3 Negative Constraint Verification (verify_constraints.sql)", space_before=3)
-    neg_rows = [
-        ["Test 1 — Partial Index", "student_id = 1, offer_id = 13 (ACTIVE)", "duplicate key value violates unique constraint \"uq_one_active_internship_per_student\""],
-        ["Test 2 — Trigger", "student_id = 17, offer_id = 13 (PENDING)", "An internship requires an ACCEPTED application for student 17 and offer 13"],
-        ["Test 3 — CHECK", "internship_id = 17, score = 25.00", "new row for relation \"evaluations\" violates check constraint \"chk_evaluations_score\""],
-        ["Test 4 — Trigger", "internship_id = 16 (CANCELLED)", "Cannot evaluate a cancelled internship"],
-        ["Test 5 — RBAC", "internship_readonly DELETE offer_id = 1", "permission denied for table offers"],
-    ]
-    add_styled_table(
-        doc,
-        ["Test Case", "Seeded Target", "Verified PostgreSQL 19 Error Output"],
-        neg_rows,
-        [3.6, 4.8, 8.6],
-        font_size=7.7,
-        space_after=4,
         pad_v=32,
     )
 
-    add_placeholder_box(
+    add_heading_2(doc, "5.3 Negative Tests (verify_constraints.sql)", space_before=4)
+    add_para(
+        doc,
+        "We tested 5 deliberate errors on a fresh PostgreSQL 19 database loaded with schema.sql, "
+        "security_roles.sql, and seed.sql. Note that in Test 1 we could not just UPDATE internship_id = 1 "
+        "from COMPLETED to ACTIVE, because the status-transition trigger blocks that first; wrapping a "
+        "second ACTIVE insert inside BEGIN/ROLLBACK fires the partial unique index directly.",
+        size=9.2,
+    )
+    add_table(
+        doc,
+        ["Test", "Seed IDs used", "Error returned by PostgreSQL 19"],
+        [
+            ["1 — Partial index", "student 1, offer 13 (ACTIVE)", "duplicate key value violates unique constraint \"uq_one_active_internship_per_student\""],
+            ["2 — Trigger", "student 17, offer 13 (PENDING)", "An internship requires an ACCEPTED application for student 17 and offer 13"],
+            ["3 — CHECK", "internship 17, score 25.00", "new row for relation \"evaluations\" violates check constraint \"chk_evaluations_score\""],
+            ["4 — Trigger", "internship 16 (CANCELLED)", "Cannot evaluate a cancelled internship"],
+            ["5 — RBAC", "internship_readonly DELETE offer 1", "permission denied for table offers"],
+        ],
+        [3.1, 4.9, 9.0],
+        font_size=7.9,
+        pad_v=32,
+    )
+
+    add_placeholder(
         doc,
         "[INSERT IMAGE: psql partial unique index error screenshot]",
-        "Capture from verify_constraints.sql Test 1 showing: ERROR: duplicate key value violates unique constraint \"uq_one_active_internship_per_student\"",
+        "Screenshot of Test 1 in psql showing uq_one_active_internship_per_student rejecting the second ACTIVE row.",
         height_cm=2.7,
     )
 
     # =======================================================================
-    # PAGE 7 — SECTION 5.4: ANALYTICAL QUERIES SUMMARY (8 QUERIES)
+    # PAGE 8 — 5.4 ANALYTICAL QUERIES SUMMARY
     # =======================================================================
-    add_section_heading(doc, "5.4", "Analytical SQL Queries Summary (queries.sql)", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "5.4", "Analytical Queries (queries.sql)", page_break=True, space_before=0)
+    add_para(
         doc,
-        "Eight non-trivial PostgreSQL analytical queries were authored in "
-        "03_kred_abdeRrahim_data_report/sql/queries.sql and validated with ON_ERROR_STOP=1 on PostgreSQL 19 "
-        "against the real schema and seeded data. The first five carry the -- [DASHBOARD] <Title> marker "
-        "so Person B's Tkinter Query Dashboard can discover, label, and execute them automatically without code edits."
+        "Our file 03_kred_abdeRrahim_data_report/sql/queries.sql contains 8 SQL queries using multi-table "
+        "joins, GROUP BY/HAVING, FILTER clauses, CASE expressions, NOT EXISTS, and scalar subqueries. "
+        "Queries 1 to 5 start with the comment tag -- [DASHBOARD] <Title> so Person B's Tkinter dashboard "
+        "can parse and display them automatically."
     )
 
-    q_rows = [
-        ["1 [DASHBOARD]", "Active & Validated Internships Overview", "4-table JOIN (internships, students, offers, companies), IN filter, ordered by status/start date.", "7 rows (2 ACTIVE, 5 VALIDATED)"],
-        ["2 [DASHBOARD]", "Companies Ranked by Hosted Internships & Avg Score", "JOIN + LEFT JOIN evaluations, excludes CANCELLED, GROUP BY / HAVING, ROUND/AVG/MIN/MAX.", "10 companies (top avg: Yassir 17.33)"],
-        ["3 [DASHBOARD]", "Open Offers With Remaining Available Slots", "LEFT JOIN + COUNT DISTINCT FILTER (ACTIVE/VALIDATED), HAVING capacity > occupied.", "10 OPEN offers with free slots"],
-        ["4 [DASHBOARD]", "Senior Students Without an Active/Validated Internship", "Engineering cycle (year >= 3) + NOT EXISTS subquery + pending/completed FILTER counts.", "All eligible unplaced senior students"],
-        ["5 [DASHBOARD]", "Application Acceptance Rate by Company", "Multi-table JOIN + conditional COUNT FILTER percentages, HAVING COUNT(*) >= 2.", "Company conversion rates (%)"],
-        ["6 (Report)", "Top-Rated Internships Above Overall Average Score", "Queries v_internship_evaluations with scalar AVG subquery and delta_vs_avg calculation.", "Overall avg: 15.37 / 20"],
-        ["7 (Report)", "Companies Attracting Above-Average Year Applicants", "GROUP BY + HAVING COUNT >= 2 and AVG(s.year) > (SELECT AVG(year) FROM students).", "5 companies (avg year > 3.50)"],
-        ["8 (Report)", "Supervisor Workload & Evaluation Summary", "COUNT(*) + SUM(CASE WHEN status ...) + AVG(score) + STRING_AGG company list.", "15 supervisors summarized"],
-    ]
-    add_styled_table(
+    add_table(
         doc,
-        ["#", "Query Title", "SQL Techniques Used", "Verified Result Summary"],
-        q_rows,
-        [2.3, 4.9, 6.2, 3.6],
-        font_size=8.0,
-        space_after=8,
-        pad_v=58,
-    )
-
-    add_sub_heading(doc, "Adaptation Note — Consistency With Frozen Schema", space_before=4)
-    add_body(
-        doc,
-        "In the frozen schema pushed by Person A (01_akeb_abdelKarim_db/sql/schema.sql), students does not "
-        "store a gpa attribute, offers uses capacity instead of max_slots, supervisor_name lives on evaluations, "
-        "and evaluations records a single score (0–20). Queries 2, 3, 4, 7, and 8 were adapted cleanly to those "
-        "exact column names while preserving every analytical pattern (joins, GROUP BY/HAVING, FILTER, CASE, "
-        "NOT EXISTS, and scalar subqueries)."
-    )
-
-    add_sub_heading(doc, "Live Snapshot — Selected Query Outputs (PostgreSQL 19)", space_before=6)
-    snap_text = (
-        "Query 6 (Overall average):    15.37 / 20   (15 evaluated internships; top score: 17.83 — Ooredoo Algérie)\n"
-        "Query 7 (Overall avg year):   3.50         (top applicant avg: Algérie Télécom — 4 applicants, avg year 4.75)\n"
-        "Query 2 (Top 3 companies):    Yassir (17.33), Algérie Poste (16.50), Mobilis (16.50)\n"
-        "Query 3 (Open offers):        10 / 10 OPEN offers have remaining capacity >= 1\n"
-        "RBAC View Check:              internship_readonly SELECT on v_internship_evaluations → 18 rows, avg 15.37"
-    )
-    add_code_block(doc, snap_text)
-
-    add_placeholder_box(
-        doc,
-        "[INSERT IMAGE: pgAdmin / psql output screenshot of Query 2 or Query 5]",
-        "Optional supporting screenshot showing live execution of analytical queries against enscs_internships.",
-        height_cm=3.2,
-    )
-
-    # =======================================================================
-    # PAGE 8 — SECTION 6: CYBERSECURITY & ACCESS CONTROL
-    # =======================================================================
-    add_section_heading(doc, "6.", "Cybersecurity & Access Control", space_before=0, page_break=True)
-    add_body(
-        doc,
-        "As a National Higher School of Cybersecurity project, security is enforced at three independent "
-        "layers: least-privilege database roles (RBAC), adaptive password hashing (bcrypt), and strict "
-        "SQL-injection prevention via parameterized queries."
-    )
-
-    add_sub_heading(doc, "6.1 RBAC Permission Matrix (01_akeb_abdelKarim_db/sql/security_roles.sql)", space_before=4)
-    add_body(
-        doc,
-        "All default PUBLIC privileges on the database, schema, tables, and sequences are explicitly revoked. "
-        "The desktop application never connects as the postgres superuser; it uses dedicated least-privilege "
-        "roles. (Note: the real role script defines internship_admin and internship_readonly rather than a "
-        "student login role, matching the design where only the internship office logs in.)"
-    )
-
-    rbac_rows = [
-        ["Database (enscs_internships)", "CONNECT", "CONNECT", "REVOKE ALL"],
-        ["Schema (public)", "USAGE (no CREATE)", "USAGE (no CREATE)", "REVOKE ALL"],
-        ["admins (login credentials)", "SELECT, INSERT, UPDATE, DELETE", "DENIED (no access)", "REVOKE ALL"],
-        ["students, companies, offers", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
-        ["applications, internships", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
-        ["evaluations", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
-        ["v_internship_evaluations (view)", "SELECT", "SELECT", "REVOKE ALL"],
-        ["Identity sequences", "USAGE, SELECT", "DENIED", "REVOKE ALL"],
-        ["NOSUPERUSER / NOCREATEDB / NOCREATEROLE", "Yes", "Yes", "—"],
-    ]
-    add_styled_table(
-        doc,
-        ["Database Object", "internship_admin", "internship_readonly", "PUBLIC"],
-        rbac_rows,
-        [5.6, 4.6, 3.8, 3.0],
-        font_size=8.0,
-        center_cols={3},
-        space_after=6,
+        ["#", "Title", "Main SQL concepts", "Result on seed.sql"],
+        [
+            ["1 *", "Active & Validated Internships Overview", "4-table JOIN, IN filter, ORDER BY", "7 rows (2 ACTIVE, 5 VALIDATED)"],
+            ["2 *", "Companies Ranked by Hosted Internships & Avg Score", "JOIN + LEFT JOIN, excludes CANCELLED, GROUP BY/HAVING, AVG/MIN/MAX", "10 companies (Yassir top: 17.33)"],
+            ["3 *", "Open Offers With Remaining Available Slots", "LEFT JOIN, COUNT DISTINCT FILTER, HAVING capacity > occupied", "10 open offers with free slots"],
+            ["4 *", "Senior Students Without an Active/Validated Internship", "year >= 3, NOT EXISTS subquery, pending/completed FILTER", "Unplaced 1CS–3CS students"],
+            ["5 *", "Application Acceptance Rate by Company", "COUNT FILTER percentage, HAVING COUNT >= 2", "Acceptance rate (%) per company"],
+            ["6", "Top-Rated Internships Above Overall Average Score", "v_internship_evaluations, scalar AVG subquery", "Overall avg: 15.37 / 20"],
+            ["7", "Companies Attracting Above-Average Year Applicants", "GROUP BY/HAVING, AVG(s.year) > AVG(year)", "5 companies (avg year > 3.50)"],
+            ["8", "Supervisor Workload & Evaluation Summary", "COUNT, SUM(CASE WHEN ...), AVG, STRING_AGG", "15 supervisors listed"],
+        ],
+        [1.1, 5.4, 6.4, 4.1],
+        font_size=8.2,
+        center_cols={0},
         pad_v=46,
     )
+    add_para(doc, "* Tagged with -- [DASHBOARD] for automatic loading inside the Tkinter Query Dashboard.", size=8.6, italic=True)
 
-    add_sub_heading(doc, "6.2 Password Hashing (bcrypt) & SQL Injection Prevention", space_before=5)
-    add_bullet(doc, "bcrypt Password Hashing (cost 12): ", "Administrator passwords are never stored in plaintext. seed.sql inserts verified $2b$12$ bcrypt hashes (salted, 2^12 key-stretching rounds) into admins.password_hash. Verification uses bcrypt.checkpw(input_bytes, stored_hash_bytes) in constant time.")
-    add_bullet(doc, "Parameterized Queries (%s): ", "Every psycopg2 query passes user input exclusively as bound parameter tuples — never via Python f-strings or concatenation — neutralizing tautology, UNION, and stacked-query SQL injection payloads.")
-    add_bullet(doc, "Safe Exception Handling: ", "Database constraint and trigger violations (UniqueViolation, CheckViolation, RaiseException) are caught cleanly, transactions are rolled back, and user-friendly popup messages are displayed without leaking stack traces or DB credentials.")
+    add_heading_2(doc, "Note on schema alignment", space_before=4)
+    add_para(
+        doc,
+        "Because Person A's final schema.sql does not store a gpa column on students, uses capacity on "
+        "offers, keeps supervisor_name on evaluations, and stores a single score (0–20) rather than three "
+        "separate scores, we adapted queries 2, 3, 4, 7, and 8 directly to those column names. Every query "
+        "was run with psql -v ON_ERROR_STOP=1 on PostgreSQL 19 and completed with zero errors."
+    )
 
-    add_placeholder_box(
+    add_heading_2(doc, "Sample output summary (verified on PostgreSQL 19)", space_before=5)
+    add_code_box(
+        doc,
+        "Query 2  Top 3 companies by avg score:  Yassir (17.33), Algérie Poste (16.50), Mobilis (16.50)\n"
+        "Query 3  Open offers with free slots:   10 out of 10 OPEN offers\n"
+        "Query 6  Overall evaluation average:    15.37 / 20  (highest: 17.83 at Ooredoo Algérie)\n"
+        "Query 7  Overall average student year:  3.50  (top: Algérie Télécom, 4 applicants, avg 4.75)\n"
+        "View     internship_readonly check:     SELECT on v_internship_evaluations -> 18 rows",
+    )
+
+    add_placeholder(
+        doc,
+        "[INSERT IMAGE: psql / pgAdmin screenshot of analytical query output]",
+        "Optional screenshot showing Query 2 or Query 5 output inside psql or pgAdmin.",
+        height_cm=3.8,
+    )
+
+    # =======================================================================
+    # PAGE 9 — 6. CYBERSECURITY & ACCESS CONTROL
+    # =======================================================================
+    add_heading_1(doc, "6.", "Cybersecurity and Access Control", page_break=True, space_before=0)
+    add_para(
+        doc,
+        "We applied basic security controls at both the database layer and the Python application layer so "
+        "that accidental bugs or malicious inputs cannot damage data or expose credentials."
+    )
+
+    add_heading_2(doc, "6.1 PostgreSQL Roles and Permissions (security_roles.sql)", space_before=4)
+    add_para(
+        doc,
+        "Default PUBLIC rights are revoked on the database, schema, tables, and sequences. The app connects "
+        "using internship_admin instead of the postgres superuser. Because only the office logs in to the "
+        "desktop app, the second role in security_roles.sql is internship_readonly (for reporting and audits) "
+        "rather than a student login role; it has no access to admins."
+    )
+
+    add_table(
+        doc,
+        ["Object", "internship_admin", "internship_readonly", "PUBLIC"],
+        [
+            ["Database (enscs_internships)", "CONNECT", "CONNECT", "REVOKE ALL"],
+            ["Schema (public)", "USAGE (no CREATE)", "USAGE (no CREATE)", "REVOKE ALL"],
+            ["admins (hashes)", "SELECT, INSERT, UPDATE, DELETE", "DENIED", "REVOKE ALL"],
+            ["students, companies, offers", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
+            ["applications, internships", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
+            ["evaluations", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
+            ["v_internship_evaluations", "SELECT", "SELECT", "REVOKE ALL"],
+            ["Identity sequences", "USAGE, SELECT", "DENIED", "REVOKE ALL"],
+            ["Superuser / CreateDB / CreateRole", "No / No / No", "No / No / No", "—"],
+        ],
+        [5.7, 4.6, 3.8, 2.9],
+        font_size=8.2,
+        center_cols={3},
+        pad_v=38,
+    )
+
+    add_heading_2(doc, "6.2 Password Hashing and SQL Injection Prevention", space_before=5)
+    add_item(doc, "All administrator passwords in seed.sql are hashed with bcrypt (cost 12, prefix $2b$12$). We checked the hash in Python with bcrypt.checkpw() to confirm it matches Admin@123 and that no plain-text passwords appear inside the SQL transaction.", lead="bcrypt hashing: ")
+    add_item(doc, "Every query sent through psycopg2 passes user values as %s parameter tuples instead of string concatenation or f-strings, blocking SQL injection inputs.", lead="Parameterized queries: ")
+    add_item(doc, "When PostgreSQL raises UniqueViolation or RaiseException (for example from a trigger), the backend rolls back the transaction and shows a clean error dialog instead of crashing or printing internal credentials.", lead="Error handling: ")
+
+    add_placeholder(
         doc,
         "[INSERT CODE SNIPPET: app/db.py & app/auth.py]",
-        "Paste Person B's psycopg2 parameterized connection/query helper and bcrypt.checkpw() login verification snippet once finalized on Day 2.",
-        height_cm=3.7,
+        "Paste Person B's psycopg2 parameterized query helper and bcrypt login check once finalized.",
+        height_cm=3.5,
     )
 
-    add_placeholder_box(
+    add_placeholder(
         doc,
         "[INSERT IMAGE: psql RBAC permission denied screenshot]",
-        "Run: psql -h localhost -p 5432 -U internship_readonly -d enscs_internships -c \"DELETE FROM offers WHERE offer_id = 1;\"\n"
+        "Command: psql -h localhost -p 5432 -U internship_readonly -d enscs_internships -c \"DELETE FROM offers WHERE offer_id = 1;\"\n"
         "Expected: ERROR: permission denied for table offers",
-        height_cm=2.9,
+        height_cm=3.4,
     )
 
     # =======================================================================
-    # PAGE 9 — SECTION 7: GUI IMPLEMENTATION & SCREENSHOTS
+    # PAGE 10 — 7. GUI IMPLEMENTATION & SCREENSHOTS
     # =======================================================================
-    add_section_heading(doc, "7.", "GUI Implementation & Screenshots (Day 3)", space_before=0, page_break=True)
-    add_body(
+    add_heading_1(doc, "7.", "GUI Implementation and Screenshots", page_break=True, space_before=0)
+    add_para(
         doc,
-        "The desktop frontend (owned by Person B in 02_bel_Koussai_gui/) connects to PostgreSQL over "
-        "psycopg2 using the internship_admin role and separates UI pages, controllers, services, and database "
-        "access. Its main modules are:"
+        "The desktop frontend (02_bel_Koussai_gui/, built by Person B) is organized into pages, controllers, "
+        "services, and database access code. It connects via psycopg2 as internship_admin and provides:"
     )
-    add_bullet(doc, "Login Screen: ", "Authenticates office administrators against the admins table using bcrypt.checkpw() and initializes an authenticated session.")
-    add_bullet(doc, "CRUD Management Tabs (3 Core Workspaces): ", "Manage (1) Students & Companies, (2) Internship Offers (with dynamic remaining capacity), and (3) Applications, Internships & Evaluations (handling PostgreSQL trigger and unique-index errors cleanly in UI popups).")
-    add_bullet(doc, "Query Dashboard Tab: ", "Auto-parses queries marked with -- [DASHBOARD] Query Title directly from queries.sql (zero-edit handoff contract) and renders results inside sortable tabular widgets.")
+    add_item(doc, "Checks email and password against admins using bcrypt.checkpw() before opening the main window.", lead="Login screen: ")
+    add_item(doc, "Three main management areas covering (1) Students and Companies, (2) Offers with remaining capacity, and (3) Applications, Internships, and Evaluations with popup alerts for PostgreSQL errors.", lead="CRUD tabs: ")
+    add_item(doc, "Reads -- [DASHBOARD] queries directly from queries.sql and displays results in a table view.", lead="Query Dashboard: ")
 
-    add_sub_heading(doc, "7.1 GUI Screenshot Gallery (To Capture on Day 3)", space_before=6)
+    add_heading_2(doc, "7.1 Screenshots to Insert Before Final Submission", space_before=6)
 
-    # 3 x 2 clean captioned screenshot placeholder grid
     shots = [
-        ("Figure 3 — Login Screen", "[INSERT SCREENSHOT 1:\nreport/screenshots/01_login.png]"),
-        ("Figure 4 — Main Navigation & Overview", "[INSERT SCREENSHOT 2:\nreport/screenshots/02_home_overview.png]"),
-        ("Figure 5 — Students & Companies CRUD", "[INSERT SCREENSHOT 3:\nreport/screenshots/03_crud_students_companies.png]"),
-        ("Figure 6 — Offers & Applications CRUD", "[INSERT SCREENSHOT 4:\nreport/screenshots/04_crud_offers_applications.png]"),
-        ("Figure 7 — Internships & Evaluations + Error Popup", "[INSERT SCREENSHOT 5:\nreport/screenshots/05_crud_internships_error.png]"),
-        ("Figure 8 — Analytical Query Dashboard", "[INSERT SCREENSHOT 6:\nreport/screenshots/06_query_dashboard.png]"),
+        ("Figure 3: Login screen", "[INSERT SCREENSHOT 1:\nreport/screenshots/01_login.png]"),
+        ("Figure 4: Main overview window", "[INSERT SCREENSHOT 2:\nreport/screenshots/02_home_overview.png]"),
+        ("Figure 5: Students & Companies CRUD", "[INSERT SCREENSHOT 3:\nreport/screenshots/03_crud_students_companies.png]"),
+        ("Figure 6: Offers & Applications CRUD", "[INSERT SCREENSHOT 4:\nreport/screenshots/04_crud_offers_applications.png]"),
+        ("Figure 7: Internships, Evaluations & error popup", "[INSERT SCREENSHOT 5:\nreport/screenshots/05_crud_internships_error.png]"),
+        ("Figure 8: Analytical Query Dashboard", "[INSERT SCREENSHOT 6:\nreport/screenshots/06_query_dashboard.png]"),
     ]
     grid = doc.add_table(rows=3, cols=2)
     grid.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -1145,25 +1056,42 @@ def build_report() -> None:
         r_i, c_i = divmod(idx, 2)
         row = grid.rows[r_i]
         trPr = row._tr.get_or_add_trPr()
-        trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{int(4.1 * 566.929)}" w:hRule="atLeast"/>'))
+        trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{int(4.2 * 566.929)}" w:hRule="atLeast"/>'))
         set_row_cant_split(row)
-        add_caption_card_cell(row.cells[c_i], title, ph)
+        cell = row.cells[c_i]
+        set_cell_shading(cell, BOX_BG)
+        set_cell_borders(cell, color=BOX_BORDER, sz="6", val="single")
+        set_cell_margins(cell, top=110, bottom=110, left=110, right=110)
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        p1 = cell.paragraphs[0]
+        p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p1.paragraph_format.space_after = Pt(4)
+        rt = p1.add_run(title)
+        rt.font.name = FONT_BODY
+        rt.font.size = Pt(9.2)
+        rt.font.bold = True
+        rt.font.color.rgb = RGB_BLACK
+        p2 = cell.add_paragraph()
+        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p2.paragraph_format.space_after = Pt(0)
+        rp = p2.add_run(ph)
+        rp.font.name = FONT_MONO
+        rp.font.size = Pt(7.6)
+        rp.font.color.rgb = RGB_GRAY
     set_col_widths(grid, [8.5, 8.5])
 
-    sp_end = doc.add_paragraph()
-    sp_end.paragraph_format.space_before = Pt(14)
-    add_sub_heading(doc, "Conclusion & Verification Readiness", space_before=4)
-    add_body(
+    p_end = doc.add_paragraph()
+    p_end.paragraph_format.space_before = Pt(12)
+    add_heading_2(doc, "Conclusion", space_before=4)
+    add_para(
         doc,
-        "The ENSCS Internship Management System database layer is fully normalized (3NF), seeded with "
-        "realistic Algerian cybersecurity data, protected by least-privilege RBAC and bcrypt hashing, "
-        "and verified live on PostgreSQL 19 (0 schema/seed/query errors; all 5 negative constraint tests "
-        "passing). Remaining Day 3 polish consists solely of pasting the finalized Person B code snippet "
-        "and capturing the 6 GUI and 2 psql screenshots into the highlighted boxes above.",
-        space_after=4,
+        "At this stage the database layer is complete and tested on PostgreSQL 19: schema.sql, "
+        "security_roles.sql, seed.sql, and queries.sql run with zero errors, and all 5 negative tests in "
+        "verify_constraints.sql raise the expected constraint, trigger, or permission errors. What remains "
+        "before handing in the final PDF is filling in the group number and full names on the cover page, "
+        "pasting Person B's code snippet into Section 6, and inserting the captured screenshots."
     )
 
-    # Save
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
     doc.save(OUTPUT_DOCX)
     print(f"Saved: {OUTPUT_DOCX} ({OUTPUT_DOCX.stat().st_size:,} bytes)")
