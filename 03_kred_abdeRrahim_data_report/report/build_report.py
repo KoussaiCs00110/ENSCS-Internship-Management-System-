@@ -159,11 +159,6 @@ def add_bottom_rule(paragraph, color=CHARCOAL, sz="6") -> None:
 
 
 def add_page_number_field(paragraph) -> None:
-    r1 = paragraph.add_run("Page ")
-    r1.font.name = FONT_BODY
-    r1.font.size = Pt(9)
-    r1.font.color.rgb = RGB_GRAY
-
     fld = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="PAGE">'
         f'  <w:r><w:rPr><w:rFonts w:ascii="{FONT_BODY}" w:hAnsi="{FONT_BODY}"/>'
@@ -172,10 +167,10 @@ def add_page_number_field(paragraph) -> None:
     )
     paragraph._p.append(fld)
 
-    r2 = paragraph.add_run(" of ")
-    r2.font.name = FONT_BODY
-    r2.font.size = Pt(9)
-    r2.font.color.rgb = RGB_GRAY
+    r_sep = paragraph.add_run("/")
+    r_sep.font.name = FONT_BODY
+    r_sep.font.size = Pt(9)
+    r_sep.font.color.rgb = RGB_GRAY
 
     fld2 = parse_xml(
         f'<w:fldSimple {nsdecls("w")} w:instr="NUMPAGES">'
@@ -478,28 +473,28 @@ def build_report() -> None:
 
     p_yr = doc.add_paragraph()
     p_yr.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_yr.paragraph_format.space_after = Pt(34)
+    p_yr.paragraph_format.space_after = Pt(28)
     ry = p_yr.add_run("Academic Year: 2026 / 2027")
     ry.font.name = FONT_BODY
     ry.font.size = Pt(11.5)
     ry.font.color.rgb = RGB_GRAY
 
-    # Classic bordered title block (white background, thin charcoal/red borders)
-    tbox = doc.add_table(rows=1, cols=1)
-    tbox.alignment = WD_TABLE_ALIGNMENT.CENTER
-    tc = tbox.cell(0, 0)
-    set_cell_shading(tc, "FFFFFF")
-    set_cell_borders(tc, color=ACCENT_RED, sz="14", val="single", sides=("top", "bottom"))
-    set_cell_margins(tc, top=220, bottom=220, left=200, right=200)
-    tp1 = tc.paragraphs[0]
+    # Classic black-ruled title block (no color, no table)
+    p_top_rule = doc.add_paragraph()
+    p_top_rule.paragraph_format.space_before = Pt(4)
+    p_top_rule.paragraph_format.space_after = Pt(16)
+    add_bottom_rule(p_top_rule, color="000000", sz="14")
+
+    tp1 = doc.add_paragraph()
     tp1.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp1.paragraph_format.space_after = Pt(6)
     rt1 = tp1.add_run("MINI-PROJECT REPORT  —  TOPIC 8")
     rt1.font.name = FONT_BODY
     rt1.font.size = Pt(11.5)
     rt1.font.bold = True
-    rt1.font.color.rgb = RGB_RED
-    tp2 = tc.add_paragraph()
+    rt1.font.color.rgb = RGB_BLACK
+
+    tp2 = doc.add_paragraph()
     tp2.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp2.paragraph_format.space_after = Pt(6)
     rt2 = tp2.add_run("ENSCS Internship Management System")
@@ -507,61 +502,91 @@ def build_report() -> None:
     rt2.font.size = Pt(22)
     rt2.font.bold = True
     rt2.font.color.rgb = RGB_BLACK
-    tp3 = tc.add_paragraph()
+
+    tp3 = doc.add_paragraph()
     tp3.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tp3.paragraph_format.space_after = Pt(16)
     rt3 = tp3.add_run("PostgreSQL Database Design, Security, Analytical Queries & Tkinter Application")
     rt3.font.name = FONT_BODY
     rt3.font.size = Pt(11)
     rt3.font.italic = True
     rt3.font.color.rgb = RGB_GRAY
-    set_col_widths(tbox, [16.6])
 
-    p_sp = doc.add_paragraph()
-    p_sp.paragraph_format.space_before = Pt(46)
-    p_sp.paragraph_format.space_after = Pt(6)
+    p_bot_rule = doc.add_paragraph()
+    p_bot_rule.paragraph_format.space_before = Pt(0)
+    p_bot_rule.paragraph_format.space_after = Pt(42)
+    add_bottom_rule(p_bot_rule, color="000000", sz="14")
 
-    # Clean supervision/group table
-    add_table(
-        doc,
-        ["Field", "Information"],
-        [
-            ["Instructor", "Dr. Djahida Belayadi"],
-            ["Group", "Group X   (replace with official group number)"],
-            ["Database System", "PostgreSQL 14+  (tested on PostgreSQL 14.25 and 19.0)"],
-            ["Source Repository", "github.com/KoussaiCs00110/ENSCS-Internship-Management-System-"],
-        ],
-        [4.8, 11.8],
-        font_size=10.0,
-        space_after=18,
-        pad_v=78,
-    )
+    # Organized metadata block without tables (aligned via tab stop)
+    meta_entries = [
+        ("Instructor:", "Dr. Djahida Belayadi"),
+        ("Group:", "Group X   (replace with official group number)"),
+        ("Database System:", "PostgreSQL 14+   (tested on PostgreSQL 14.25 and 19.0)"),
+        ("Source Repository:", "github.com/KoussaiCs00110/ENSCS-Internship-Management-System-"),
+    ]
+    for label, value in meta_entries:
+        mp = doc.add_paragraph()
+        mp.paragraph_format.left_indent = Cm(0.8)
+        mp.paragraph_format.tab_stops.add_tab_stop(Cm(4.7))
+        mp.paragraph_format.space_before = Pt(0)
+        mp.paragraph_format.space_after = Pt(6)
+        rl = mp.add_run(label)
+        rl.font.name = FONT_BODY
+        rl.font.size = Pt(10.5)
+        rl.font.bold = True
+        rl.font.color.rgb = RGB_BLACK
+        rv = mp.add_run(f"\t{value}")
+        rv.font.name = FONT_BODY
+        rv.font.size = Pt(10.5)
+        rv.font.color.rgb = RGB_DARK
 
+    p_mid_rule = doc.add_paragraph()
+    p_mid_rule.paragraph_format.left_indent = Cm(0.8)
+    p_mid_rule.paragraph_format.right_indent = Cm(0.8)
+    p_mid_rule.paragraph_format.space_before = Pt(10)
+    p_mid_rule.paragraph_format.space_after = Pt(16)
+    add_bottom_rule(p_mid_rule, color=GRID_COLOR, sz="4")
+
+    # Organized "Prepared by:" block without tables
     p_sub = doc.add_paragraph()
-    p_sub.paragraph_format.space_before = Pt(6)
-    p_sub.paragraph_format.space_after = Pt(4)
+    p_sub.paragraph_format.left_indent = Cm(0.8)
+    p_sub.paragraph_format.space_before = Pt(0)
+    p_sub.paragraph_format.space_after = Pt(8)
     rs = p_sub.add_run("Prepared by:")
     rs.font.name = FONT_BODY
     rs.font.size = Pt(11)
     rs.font.bold = True
     rs.font.color.rgb = RGB_BLACK
 
-    add_table(
-        doc,
-        ["Member", "Name / GitHub Handle", "Main Contribution"],
-        [
-            ["Person A", "akeb_abdelKarim  [Full Name]", "ER & relational diagrams, schema.sql, triggers, security_roles.sql"],
-            ["Person B", "bel_Koussai  [Full Name]", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"],
-            ["Person C", "kred_abdeRrahim  [Full Name]", "seed.sql, queries.sql, verify_constraints.sql, Report.docx"],
-        ],
-        [2.3, 6.2, 8.1],
-        font_size=9.2,
-        space_after=30,
-        pad_v=70,
-    )
+    members = [
+        ("Person A — akeb_abdelKarim  [Full Name]:", "ER & relational diagrams, schema.sql, triggers, security_roles.sql"),
+        ("Person B — bel_Koussai  [Full Name]:", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"),
+        ("Person C — kred_abdeRrahim  [Full Name]:", "seed.sql, queries.sql, verify_constraints.sql, Report.docx"),
+    ]
+    for who, work in members:
+        mp = doc.add_paragraph()
+        mp.paragraph_format.left_indent = Cm(1.4)
+        mp.paragraph_format.first_line_indent = Cm(-0.35)
+        mp.paragraph_format.space_before = Pt(0)
+        mp.paragraph_format.space_after = Pt(6)
+        mp.paragraph_format.line_spacing = 1.15
+        rb = mp.add_run("-  ")
+        rb.font.name = FONT_BODY
+        rb.font.size = Pt(10)
+        rb.font.color.rgb = RGB_BLACK
+        rw = mp.add_run(who + "  ")
+        rw.font.name = FONT_BODY
+        rw.font.size = Pt(10)
+        rw.font.bold = True
+        rw.font.color.rgb = RGB_BLACK
+        rk = mp.add_run(work)
+        rk.font.name = FONT_BODY
+        rk.font.size = Pt(9.8)
+        rk.font.color.rgb = RGB_DARK
 
     p_date = doc.add_paragraph()
     p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_date.paragraph_format.space_before = Pt(42)
+    p_date.paragraph_format.space_before = Pt(68)
     rd = p_date.add_run("Sidi Abdellah, Algiers  —  December 2026")
     rd.font.name = FONT_BODY
     rd.font.size = Pt(10.5)
