@@ -38,7 +38,7 @@ class LoginPage(ctk.CTkFrame):
             text_color=COLORS["text_muted"], anchor="w",
         ).pack(fill="x")
         self.email = ctk.CTkEntry(
-            form, placeholder_text="admin@nscs.dz", font=fonts.font(13), **theme.ENTRY_STYLE,
+            form, placeholder_text="admin1@enscs.edu.dz", font=fonts.font(13), **theme.ENTRY_STYLE,
         )
         self.email.configure(height=40)
         self.email.pack(fill="x", pady=(6, 16))

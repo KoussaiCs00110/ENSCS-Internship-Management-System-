@@ -15,7 +15,7 @@ GEOMETRY = "1440x900"
 
 # PostgreSQL connection (matches 01_akeb_abdelKarim_db/contract_a.md).
 DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = int(os.getenv("DB_PORT", "5432"))
+DB_PORT = int(os.getenv("DB_PORT", "55432"))
 DB_NAME = os.getenv("DB_NAME", "enscs_internships")
 DB_USER = os.getenv("DB_USER", "internship_admin")
 DB_PASSWORD = os.getenv("DB_PASSWORD", "Admin@123")

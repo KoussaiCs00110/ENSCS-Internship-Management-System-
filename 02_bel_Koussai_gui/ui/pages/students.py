@@ -14,7 +14,7 @@ COLUMNS = [
 ]
 
 FIELDS = [
-    {"key": "full_name", "label": "Full name", "required": True, "placeholder": "e.g. Amira Haddad"},
+    {"key": "full_name", "label": "Full name", "required": True, "placeholder": "Full name"},
     {"key": "email", "label": "Email", "required": True, "placeholder": "name@enscs.edu.dz"},
     {"key": "program", "label": "Program", "required": True, "placeholder": "e.g. Computer Science"},
     {"key": "year", "label": "Year (1-5)", "type": "int", "required": True, "placeholder": "1"},

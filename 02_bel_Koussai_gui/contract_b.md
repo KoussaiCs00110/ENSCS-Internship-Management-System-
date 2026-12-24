@@ -7,7 +7,7 @@ The desktop application **InternHub** is ready for Person C's `seed.sql` and
 `../01_akeb_abdelKarim_db/sql/schema.sql` and `contract_a.md`.
 
 ## Database Access (from contract_a)
-- **Host:** `localhost` · **Port:** `5432` · **Database:** `enscs_internships`
+- **Host:** `localhost` · **Port:** `55432` · **Database:** `enscs_internships`
 - **App role:** `internship_admin` / `Admin@123` (never the `postgres` superuser)
 - Defaults live in `app/config.py`; they can be overridden with environment
   variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
@@ -24,11 +24,12 @@ The desktop application **InternHub** is ready for Person C's `seed.sql` and
   $2b$12$uW/A.qOqC9QKlJdSXM7qS.05gg3cR6YZPCRdGE8yIMwj.sJtxZBMe
   ```
 
-Example admin row for `seed.sql` (the email can be any valid admin email):
+Example admin row for `seed.sql` (the email can be any valid admin email;
+the real `seed.sql` uses `admin1@enscs.edu.dz` … `admin5@enscs.edu.dz`):
 
 ```sql
 INSERT INTO admins (email, password_hash, full_name)
-VALUES ('admin@nscs.dz',
+VALUES ('admin1@enscs.edu.dz',
         '$2b$12$9xU5XxU7.FqDwX8PgNxEs.1XuK3NI9.3x5JiCPU/WugMZ3JEsa4tq',
         'Admin');
 ```

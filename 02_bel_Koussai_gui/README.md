@@ -32,10 +32,11 @@ python main.py
 ```
 
 The app connects as `internship_admin` / `Admin@123` to
-`localhost:5432/enscs_internships`. Override with environment variables
+`localhost:55432/enscs_internships`. Override with environment variables
 `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (or a `.env` file
-in this folder). Login uses an admin from the `admins` table; see
-`contract_b.md` for the bcrypt hash of `Admin@123`.
+in this folder). Login uses an admin from the `admins` table (the seeded
+accounts are `admin1@enscs.edu.dz` … `admin5@enscs.edu.dz` with password
+`Admin@123`); see `contract_b.md` for the bcrypt hash.
 
 ## Features
 - Login page (bcrypt check against `admins`)

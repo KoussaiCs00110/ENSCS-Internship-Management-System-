@@ -26,8 +26,8 @@ class DashboardPage(Page):
         for index, width in enumerate((216, 216, 216, 236, 212)):
             cards.grid_columnconfigure(index, weight=width, minsize=width)
 
-        self.students_card = StatCard(cards, "Students", 0, "+42 this year", COLORS["success"])
-        self.companies_card = StatCard(cards, "Companies", 0, "+9 this quarter", COLORS["success"])
+        self.students_card = StatCard(cards, "Students", 0, "Registered students", COLORS["text_muted"])
+        self.companies_card = StatCard(cards, "Companies", 0, "Partner companies", COLORS["text_muted"])
         self.offers_card = StatCard(cards, "Active Offers", 0, "0 closing soon", COLORS["text_muted"])
         self.pending_card = StatCard(
             cards, "Pending Applications", 0, "Awaiting review", COLORS["warning"]
@@ -107,8 +107,12 @@ class DashboardPage(Page):
             messagebox.showerror("Database error", str(err), parent=self.winfo_toplevel())
             return
 
-        self.students_card.update_values(data["students"], "+42 this year", COLORS["success"])
-        self.companies_card.update_values(data["companies"], "+9 this quarter", COLORS["success"])
+        self.students_card.update_values(
+            data["students"], "Registered students", COLORS["text_muted"]
+        )
+        self.companies_card.update_values(
+            data["companies"], "Partner companies", COLORS["text_muted"]
+        )
         self.offers_card.update_values(
             data["active_offers"], f"{data['closing_soon']} closing soon", COLORS["text_muted"]
         )

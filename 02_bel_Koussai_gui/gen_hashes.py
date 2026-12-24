@@ -1,4 +1,4 @@
-"""Generate bcrypt hashes for the two demo passwords (cost 12).
+"""Generate bcrypt hashes for the seed admin passwords (cost 12).
 
 Run: python gen_hashes.py
 """
