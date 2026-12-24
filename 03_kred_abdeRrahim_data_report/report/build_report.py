@@ -26,6 +26,18 @@ from PIL import Image
 REPORT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = REPORT_DIR.parent.parent
 NSCS_HEADER = REPORT_DIR / "nscs_header.png"
+SHOTS_DIR = REPORT_DIR / "screenshots"
+SHOT_UNIQUE = SHOTS_DIR / "psql_partial_unique_index.png"
+SHOT_QUERIES = SHOTS_DIR / "psql_analytical_queries.png"
+SHOT_RBAC = SHOTS_DIR / "psql_rbac_denied.png"
+SHOT_GUI_LOGIN = SHOTS_DIR / "gui_01_login.png"
+SHOT_GUI_DASHBOARD = SHOTS_DIR / "gui_02_dashboard.png"
+SHOT_GUI_STUDENTS = SHOTS_DIR / "gui_03_students.png"
+SHOT_GUI_COMPANIES = SHOTS_DIR / "gui_04_companies.png"
+SHOT_GUI_OFFERS = SHOTS_DIR / "gui_05_offers.png"
+SHOT_GUI_APPLICATIONS = SHOTS_DIR / "gui_06_applications.png"
+SHOT_GUI_INTERNSHIPS = SHOTS_DIR / "gui_07_internships.png"
+SHOT_GUI_EVALUATIONS = SHOTS_DIR / "gui_08_evaluations.png"
 ER_DIAGRAM = REPO_ROOT / "01_akeb_abdelKarim_db" / "diagrams" / "er_diagram.png"
 REL_DIAGRAM = REPO_ROOT / "01_akeb_abdelKarim_db" / "diagrams" / "relational_schema.png"
 OUTPUT_DOCX = REPORT_DIR / "Report.docx"
@@ -907,11 +919,12 @@ def build_report() -> None:
         pad_v=32,
     )
 
-    add_placeholder(
+    add_image(
         doc,
-        "[INSERT IMAGE: psql partial unique index error screenshot]",
-        "Screenshot of Test 1 in psql showing uq_one_active_internship_per_student rejecting the second ACTIVE row.",
-        height_cm=2.7,
+        SHOT_UNIQUE,
+        max_w_cm=16.2,
+        max_h_cm=5.4,
+        caption="Figure 3: Live PostgreSQL 19 execution of verify_constraints.sql (Tests 1–4).",
     )
 
     # =======================================================================
@@ -931,7 +944,7 @@ def build_report() -> None:
         ["#", "Title", "Main SQL concepts", "Result on seed.sql"],
         [
             ["1 *", "Active & Validated Internships Overview", "4-table JOIN, IN filter, ORDER BY", "7 rows (2 ACTIVE, 5 VALIDATED)"],
-            ["2 *", "Companies Ranked by Hosted Internships & Avg Score", "JOIN + LEFT JOIN, excludes CANCELLED, GROUP BY/HAVING, AVG/MIN/MAX", "10 companies (Yassir top: 17.33)"],
+            ["2 *", "Companies Ranked by Hosted Internships & Avg Score", "JOIN + LEFT JOIN, excludes CANCELLED, GROUP BY/HAVING, AVG/MIN/MAX", "12 companies (10 evaluated; Yassir: 17.33)"],
             ["3 *", "Open Offers With Remaining Available Slots", "LEFT JOIN, COUNT DISTINCT FILTER, HAVING capacity > occupied", "10 open offers with free slots"],
             ["4 *", "Senior Students Without an Active/Validated Internship", "year >= 3, NOT EXISTS subquery, pending/completed FILTER", "Unplaced 1CS–3CS students"],
             ["5 *", "Application Acceptance Rate by Company", "COUNT FILTER percentage, HAVING COUNT >= 2", "Acceptance rate (%) per company"],
@@ -965,11 +978,12 @@ def build_report() -> None:
         "View     internship_readonly check:     SELECT on v_internship_evaluations -> 18 rows",
     )
 
-    add_placeholder(
+    add_image(
         doc,
-        "[INSERT IMAGE: psql / pgAdmin screenshot of analytical query output]",
-        "Optional screenshot showing Query 2 or Query 5 output inside psql or pgAdmin.",
-        height_cm=3.8,
+        SHOT_QUERIES,
+        max_w_cm=16.2,
+        max_h_cm=6.5,
+        caption="Figure 4: Live PostgreSQL 19 output for Query 2 and Query 5 from queries.sql.",
     )
 
     # =======================================================================
@@ -1023,12 +1037,12 @@ def build_report() -> None:
         height_cm=3.5,
     )
 
-    add_placeholder(
+    add_image(
         doc,
-        "[INSERT IMAGE: psql RBAC permission denied screenshot]",
-        "Command: psql -h localhost -p 5432 -U internship_readonly -d enscs_internships -c \"DELETE FROM offers WHERE offer_id = 1;\"\n"
-        "Expected: ERROR: permission denied for table offers",
-        height_cm=3.4,
+        SHOT_RBAC,
+        max_w_cm=16.2,
+        max_h_cm=4.5,
+        caption="Figure 5: RBAC verification as internship_readonly (blocked on offers/admins, allowed on view).",
     )
 
     # =======================================================================
@@ -1042,58 +1056,41 @@ def build_report() -> None:
     )
     add_item(doc, "Checks email and password against admins using bcrypt.checkpw() before opening the main window.", lead="Login screen: ")
     add_item(doc, "Three main management areas covering (1) Students and Companies, (2) Offers with remaining capacity, and (3) Applications, Internships, and Evaluations with popup alerts for PostgreSQL errors.", lead="CRUD tabs: ")
-    add_item(doc, "Reads -- [DASHBOARD] queries directly from queries.sql and displays results in a table view.", lead="Query Dashboard: ")
+    add_item(doc, "Reads -- [DASHBOARD] queries from queries.sql and displays live summary cards and recent applications.", lead="Dashboard: ")
 
-    add_heading_2(doc, "7.1 Screenshots to Insert Before Final Submission", space_before=6)
-
-    shots = [
-        ("Figure 3: Login screen", "[INSERT SCREENSHOT 1:\nreport/screenshots/01_login.png]"),
-        ("Figure 4: Main overview window", "[INSERT SCREENSHOT 2:\nreport/screenshots/02_home_overview.png]"),
-        ("Figure 5: Students & Companies CRUD", "[INSERT SCREENSHOT 3:\nreport/screenshots/03_crud_students_companies.png]"),
-        ("Figure 6: Offers & Applications CRUD", "[INSERT SCREENSHOT 4:\nreport/screenshots/04_crud_offers_applications.png]"),
-        ("Figure 7: Internships, Evaluations & error popup", "[INSERT SCREENSHOT 5:\nreport/screenshots/05_crud_internships_error.png]"),
-        ("Figure 8: Analytical Query Dashboard", "[INSERT SCREENSHOT 6:\nreport/screenshots/06_query_dashboard.png]"),
+    add_heading_2(doc, "7.1 InternHub Interface Screenshots", space_before=6)
+    add_para(
+        doc,
+        "The screenshots below were captured from the running InternHub desktop application connected to the "
+        "seeded PostgreSQL 19 database and signed in as admin1@enscs.edu.dz (Dr. Khaled Bencherif)."
+    )
+    gui_shots = [
+        (SHOT_GUI_LOGIN, "Figure 6: InternHub login screen with the administrator credentials entered."),
+        (SHOT_GUI_DASHBOARD, "Figure 7: Main dashboard after sign-in (20 students, 16 companies, 10 active offers, 5 pending applications, 7 ongoing internships)."),
+        (SHOT_GUI_STUDENTS, "Figure 8: Students page listing all 20 seeded students with CRUD actions."),
+        (SHOT_GUI_COMPANIES, "Figure 9: Companies page listing all 16 seeded companies with CRUD actions."),
+        (SHOT_GUI_OFFERS, "Figure 10: Offers page showing all 20 offers with remaining places and OPEN/CLOSED status."),
+        (SHOT_GUI_APPLICATIONS, "Figure 11: Applications page showing all 35 applications and their statuses."),
+        (SHOT_GUI_INTERNSHIPS, "Figure 12: Internships page showing all 18 internships with status badges."),
+        (SHOT_GUI_EVALUATIONS, "Figure 13: Evaluations page showing all 15 evaluations with scores out of 20."),
     ]
-    grid = doc.add_table(rows=3, cols=2)
-    grid.alignment = WD_TABLE_ALIGNMENT.CENTER
-    for idx, (title, ph) in enumerate(shots):
-        r_i, c_i = divmod(idx, 2)
-        row = grid.rows[r_i]
-        trPr = row._tr.get_or_add_trPr()
-        trPr.append(parse_xml(f'<w:trHeight {nsdecls("w")} w:val="{int(4.2 * 566.929)}" w:hRule="atLeast"/>'))
-        set_row_cant_split(row)
-        cell = row.cells[c_i]
-        set_cell_shading(cell, BOX_BG)
-        set_cell_borders(cell, color=BOX_BORDER, sz="6", val="single")
-        set_cell_margins(cell, top=110, bottom=110, left=110, right=110)
-        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        p1 = cell.paragraphs[0]
-        p1.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p1.paragraph_format.space_after = Pt(4)
-        rt = p1.add_run(title)
-        rt.font.name = FONT_BODY
-        rt.font.size = Pt(9.2)
-        rt.font.bold = True
-        rt.font.color.rgb = RGB_BLACK
-        p2 = cell.add_paragraph()
-        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p2.paragraph_format.space_after = Pt(0)
-        rp = p2.add_run(ph)
-        rp.font.name = FONT_MONO
-        rp.font.size = Pt(7.6)
-        rp.font.color.rgb = RGB_GRAY
-    set_col_widths(grid, [8.5, 8.5])
+    for shot_path, shot_caption in gui_shots:
+        add_image(
+            doc,
+            shot_path,
+            max_w_cm=16.2,
+            max_h_cm=10.4,
+            caption=shot_caption,
+        )
 
-    p_end = doc.add_paragraph()
-    p_end.paragraph_format.space_before = Pt(12)
     add_heading_2(doc, "Current Status and Final Packaging", space_before=4)
     add_para(
         doc,
         "The database layer passes all checks on PostgreSQL 19: schema.sql, security_roles.sql, seed.sql, "
         "and queries.sql run with zero errors, and all 5 negative tests in verify_constraints.sql trigger "
         "their expected constraint, trigger, or permission failures. Before exporting the final PDF, we only "
-        "need to fill in the group number and member names on Page 1, paste Person B's database snippet into "
-        "Section 6, and replace the screenshot placeholders."
+        "need to fill in the group number and member names on Page 1 and paste Person B's database snippet "
+        "into Section 6."
     )
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)

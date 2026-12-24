@@ -1,17 +1,6 @@
--- ============================================================================
--- ENSCS Internship Management System (Topic 8) - queries.sql
--- Owner: Person C (kred_abdeRrahim)
--- Adapted to match 01_akeb_abdelKarim_db/sql/schema.sql and seed.sql exactly.
---
--- Schema adaptation notes (real schema vs. early draft):
---   * students has (student_id, email, full_name, program, year [1..5]) — no gpa column.
---   * offers uses capacity (not max_slots) and start_date/end_date.
---   * applications uses composite PK (student_id, offer_id) — no application_id.
---   * evaluations has PK internship_id, single score (0..20), and supervisor_name.
---
--- Queries 1–5 are tagged with `-- [DASHBOARD] <Title>` for auto-parsing by
--- Person B's Tkinter Query Dashboard (each statement ends with `;`).
--- ============================================================================
+-- SQL queries for the ENSCS internship database.
+-- Queries 1-5 have [DASHBOARD] tags because the Tkinter app reads the title
+-- from that line, so keep them as they are.
 
 -- [DASHBOARD] Active & Validated Internships Overview
 SELECT
@@ -55,6 +44,7 @@ GROUP BY c.company_id, c.name, c.sector
 HAVING COUNT(DISTINCT i.internship_id) >= 1
 ORDER BY avg_score DESC NULLS LAST, hosted_internships DESC, c.name ASC;
 
+-- avg_score stays NULL for companies that only have ungraded internships
 -- [DASHBOARD] Open Offers With Remaining Available Slots
 SELECT
     o.offer_id,
@@ -126,7 +116,9 @@ GROUP BY c.company_id, c.name
 HAVING COUNT(*) >= 2
 ORDER BY acceptance_rate_pct DESC, total_applications DESC, c.name ASC;
 
--- Query 6: Top-Rated Internships Scoring Above the Overall Average Score
+-- Extra queries for the report, not used by the dashboard.
+
+-- Q6: internships scoring above the overall average
 SELECT
     v.internship_id,
     v.student_name,
@@ -142,7 +134,8 @@ WHERE v.score IS NOT NULL
   AND v.score > (SELECT AVG(score) FROM evaluations)
 ORDER BY v.score DESC, v.student_name ASC;
 
--- Query 7: Companies Attracting Above-Average Academic Year Applicants
+-- Q7: companies whose applicants are on average from a higher year than
+-- the student body overall
 SELECT
     c.company_id,
     c.name                                         AS company_name,
@@ -162,7 +155,7 @@ HAVING COUNT(*) >= 2
    AND AVG(s.year) > (SELECT AVG(year) FROM students)
 ORDER BY avg_applicant_year DESC, applicant_count DESC, c.name ASC;
 
--- Query 8: Supervisor Workload & Evaluation Summary
+-- Q8: supervisor workload and evaluation summary
 SELECT
     e.supervisor_name,
     COUNT(*)                                                         AS total_supervised,
