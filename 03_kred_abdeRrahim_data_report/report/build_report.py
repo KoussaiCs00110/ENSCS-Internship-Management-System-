@@ -521,9 +521,9 @@ def build_report() -> None:
 
     # Organized metadata block without tables (aligned via tab stop)
     meta_entries = [
-        ("Instructor:", "Dr. Djahida Belayadi"),
-        ("Group:", "Group X   (replace with official group number)"),
-        ("Database System:", "PostgreSQL 14+   (tested on PostgreSQL 14.25 and 19.0)"),
+        ("Instructor:", "Dr. ZEBBICHE Khalil"),
+        ("Group:", "Group B03"),
+        ("Database System:", "PostgreSQL 14+"),
         ("Source Repository:", "github.com/KoussaiCs00110/ENSCS-Internship-Management-System-"),
     ]
     for label, value in meta_entries:
@@ -946,7 +946,7 @@ def build_report() -> None:
             ["1 *", "Active & Validated Internships Overview", "4-table JOIN, IN filter, ORDER BY", "7 rows (2 ACTIVE, 5 VALIDATED)"],
             ["2 *", "Companies Ranked by Hosted Internships & Avg Score", "JOIN + LEFT JOIN, excludes CANCELLED, GROUP BY/HAVING, AVG/MIN/MAX", "12 companies (10 evaluated; Yassir: 17.33)"],
             ["3 *", "Open Offers With Remaining Available Slots", "LEFT JOIN, COUNT DISTINCT FILTER, HAVING capacity > occupied", "10 open offers with free slots"],
-            ["4 *", "Senior Students Without an Active/Validated Internship", "year >= 3, NOT EXISTS subquery, pending/completed FILTER", "Unplaced 1CS–3CS students"],
+            ["4 *", "Senior Students Without an Active/Validated Internship", "year >= 3, NOT EXISTS subquery, pending/completed FILTER", "9 unplaced students (years 3–5)"],
             ["5 *", "Application Acceptance Rate by Company", "COUNT FILTER percentage, HAVING COUNT >= 2", "Acceptance rate (%) per company"],
             ["6", "Top-Rated Internships Above Overall Average Score", "v_internship_evaluations, scalar AVG subquery", "Overall avg: 15.37 / 20"],
             ["7", "Companies Attracting Above-Average Year Applicants", "GROUP BY/HAVING, AVG(s.year) > AVG(year)", "5 companies (avg year > 3.50)"],
@@ -1030,11 +1030,37 @@ def build_report() -> None:
     add_item(doc, "Every query sent through psycopg2 passes user values as %s parameter tuples instead of string concatenation or f-strings, blocking SQL injection inputs.", lead="Parameterized queries: ")
     add_item(doc, "When PostgreSQL raises UniqueViolation or RaiseException (for example from a trigger), the backend rolls back the transaction and shows a clean error dialog instead of crashing or printing internal credentials.", lead="Error handling: ")
 
-    add_placeholder(
+    add_heading_2(doc, "Implementation excerpts (Person B, 02_bel_Koussai_gui/)", space_before=5)
+    add_code_box(
         doc,
-        "[INSERT CODE SNIPPET: app/db.py & app/auth.py]",
-        "Paste Person B's psycopg2 parameterized query helper and bcrypt login check once finalized.",
-        height_cm=3.5,
+        "# integration/database_adapter.py\n"
+        "def fetch_one(sql, params=None):\n"
+        "    with _cursor(dict_rows=True) as cur:\n"
+        "        cur.execute(sql, params)\n"
+        "        row = cur.fetchone()\n"
+        "        return dict(row) if row else None\n"
+        "\n"
+        "# integration/database_adapter.py (_cursor error handling)\n"
+        "    except psycopg2.Error as err:\n"
+        "        conn.rollback()\n"
+        "        raise DatabaseError(_friendly(err)) from err\n"
+        "\n"
+        "# services/auth_service.py\n"
+        "def authenticate(email, password):\n"
+        "    row = db.fetch_one(\n"
+        "        \"SELECT admin_id, email, password_hash, full_name FROM admins \"\n"
+        "        \"WHERE lower(email) = lower(%s)\",\n"
+        "        (email.strip(),),\n"
+        "    )\n"
+        "    if not row:\n"
+        "        return None\n"
+        "    try:\n"
+        "        valid = bcrypt.checkpw(password.encode(\"utf-8\"), row[\"password_hash\"].encode(\"utf-8\"))\n"
+        "    except ValueError:\n"
+        "        valid = False\n"
+        "    if not valid:\n"
+        "        return None\n"
+        "    return {\"admin_id\": row[\"admin_id\"], \"email\": row[\"email\"], \"full_name\": row[\"full_name\"]}\n",
     )
 
     add_image(
@@ -1048,7 +1074,7 @@ def build_report() -> None:
     # =======================================================================
     # PAGE 10 — 7. GUI IMPLEMENTATION & SCREENSHOTS
     # =======================================================================
-    add_heading_1(doc, "7.", "GUI Implementation and Screenshots", page_break=True, space_before=0)
+    add_heading_1(doc, "7.", "GUI Implementation and Screenshots", page_break=False, space_before=14)
     add_para(
         doc,
         "The desktop frontend (02_bel_Koussai_gui/, built by Person B) is organized into pages, controllers, "
@@ -1088,9 +1114,8 @@ def build_report() -> None:
         doc,
         "The database layer passes all checks on PostgreSQL 19: schema.sql, security_roles.sql, seed.sql, "
         "and queries.sql run with zero errors, and all 5 negative tests in verify_constraints.sql trigger "
-        "their expected constraint, trigger, or permission failures. Before exporting the final PDF, we only "
-        "need to fill in the group number and member names on Page 1 and paste Person B's database snippet "
-        "into Section 6."
+        "their expected constraint, trigger, or permission failures. The cover metadata, implementation "
+        "excerpts, and all figures are in place, so the report is ready for final PDF export."
     )
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
