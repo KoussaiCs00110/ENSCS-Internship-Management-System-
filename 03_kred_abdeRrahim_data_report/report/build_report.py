@@ -912,9 +912,11 @@ def build_report() -> None:
     add_para(
         doc,
         "We ran five negative tests on a throwaway PostgreSQL 19 database loaded from schema.sql, "
-        "security_roles.sql, and seed.sql. In Test 1, updating internship_id = 1 from COMPLETED to ACTIVE "
-        "hits the transition trigger before the index check, so we ran a second ACTIVE insert inside "
-        "BEGIN/ROLLBACK to trigger uq_one_active_internship_per_student directly.",
+        "security_roles.sql, and seed.sql. Tests 1 to 4 each run inside their own BEGIN/ROLLBACK block "
+        "so no test rows remain, while Test 5 (RBAC) is checked separately as internship_readonly. In "
+        "Test 1, updating internship_id = 1 from COMPLETED to ACTIVE would hit the transition trigger "
+        "before the index check, so we add an ACCEPTED application for (1, 13) and try a second ACTIVE "
+        "internship to trigger uq_one_active_internship_per_student directly.",
         size=9.2,
     )
     add_table(
@@ -936,7 +938,7 @@ def build_report() -> None:
         doc,
         SHOT_UNIQUE,
         max_w_cm=16.2,
-        max_h_cm=5.4,
+        max_h_cm=5.0,
         caption="Figure 3: Running verify_constraints.sql in psql (Tests 1–4).",
     )
 
