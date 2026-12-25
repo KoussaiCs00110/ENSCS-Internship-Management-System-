@@ -1,35 +1,10 @@
--- ============================================================================
--- ENSCS Internship Management System (Topic 8) - seed.sql
--- Adapted to match 01_akeb_abdelKarim_db/sql/schema.sql exactly.
--- ----------------------------------------------------------------------------
--- Target tables and columns:
---   admins       (admin_id, email, password_hash, full_name)
---   students     (student_id, email, full_name, program, year)
---   companies    (company_id, name, sector, phone, email, address)
---   offers       (offer_id, company_id, title, description, location,
---                 start_date, end_date, capacity, status)
---   applications (student_id, offer_id, motivation, status, applied_date)
---   internships  (internship_id, student_id, offer_id, status,
---                 start_date, end_date)
---   evaluations  (internship_id, supervisor_name, score, comments, eval_date)
---
--- Notes:
---   * Explicit primary keys are supplied so foreign keys are deterministic.
---     Identity sequences are synchronised at the end of the transaction.
---   * Password hashes in admins are real bcrypt hashes (cost 12) for:
---       Admin@123 -> used by admin1..admin5@enscs.edu.dz
---   * Students do not log in (no user/password table per schema.sql).
---   * Run after schema.sql with:
---       psql -d enscs_internships -v ON_ERROR_STOP=1 -f seed.sql
--- ============================================================================
+-- sample data for the enscs internship database (run after schema.sql).
 
 BEGIN;
 
 SET client_encoding = 'UTF8';
 
--- ============================================================================
--- 1. ADMINS (5 rows: admin1..admin5@enscs.edu.dz)
--- ============================================================================
+-- admins (5 rows, hashed passwords).
 INSERT INTO admins (admin_id, email, password_hash, full_name) VALUES
 (1, 'admin1@enscs.edu.dz', '$2b$12$CtJEojzaLmCEC5OFNSsra.AO0vMfdKP4Z0IrODFGWm4IWyBy2ewtK', 'Dr. Khaled Bencherif'),
 (2, 'admin2@enscs.edu.dz', '$2b$12$CtJEojzaLmCEC5OFNSsra.AO0vMfdKP4Z0IrODFGWm4IWyBy2ewtK', 'Mme Amira Mansour'),
@@ -37,10 +12,7 @@ INSERT INTO admins (admin_id, email, password_hash, full_name) VALUES
 (4, 'admin4@enscs.edu.dz', '$2b$12$CtJEojzaLmCEC5OFNSsra.AO0vMfdKP4Z0IrODFGWm4IWyBy2ewtK', 'Mme Nadia Bouaziz'),
 (5, 'admin5@enscs.edu.dz', '$2b$12$CtJEojzaLmCEC5OFNSsra.AO0vMfdKP4Z0IrODFGWm4IWyBy2ewtK', 'M. Karim Saidi');
 
--- ============================================================================
--- 2. STUDENTS (20 rows)
---    year mapping: 1 = 1CP, 2 = 2CP, 3 = 1CS, 4 = 2CS, 5 = 3CS
--- ============================================================================
+-- students (20 rows, year 1 to 5).
 INSERT INTO students (student_id, email, full_name, program, year) VALUES
 (1,  'student1@enscs.edu.dz',  'Yacine Benali',        'Cybersecurity Engineering',        5),
 (2,  'student2@enscs.edu.dz',  'Amina Boudiaf',        'Applied Cryptography',             4),
@@ -63,9 +35,7 @@ INSERT INTO students (student_id, email, full_name, program, year) VALUES
 (19, 'student19@enscs.edu.dz', 'Bilal Slimani',        'Embedded & IoT Security',          5),
 (20, 'student20@enscs.edu.dz', 'Rania Boukhalfa',      'Governance, Risk & Compliance',    4);
 
--- ============================================================================
--- 3. COMPANIES (16 Algerian / cybersecurity organizations across 6 cities)
--- ============================================================================
+-- companies (16 rows).
 INSERT INTO companies (company_id, name, sector, phone, email, address) VALUES
 (1,  'Algérie Télécom',      'Telecommunications',            '+213 21 82 38 38', 'recrutement@algerietelecom.dz',  'Route Nationale N°5, Cinq Maisons, Mohammadia, Alger'),
 (2,  'CERIST',               'Research and Cybersecurity',    '+213 23 25 56 01', 'rh@cerist.dz',                   'Rue des Trois Frères Aïssou, Ben Aknoun, Alger'),
@@ -84,10 +54,7 @@ INSERT INTO companies (company_id, name, sector, phone, email, address) VALUES
 (15, 'SecureNet DZ',         'Cybersecurity Services',        '+213 41 29 44 10', 'jobs@securenet-dz.com',          'Boulevard de la Soummam, Oran'),
 (16, 'CyberDefense Algérie', 'Cybersecurity Consulting',      '+213 31 82 55 30', 'careers@cyberdefense-dz.com',    'Cité El Hidhab, Sétif');
 
--- ============================================================================
--- 4. OFFERS (20 offers: 10 CLOSED, 10 OPEN)
---    capacity > 0, end_date > start_date
--- ============================================================================
+-- offers (20 rows: 10 closed, 10 open).
 INSERT INTO offers (
     offer_id, company_id, title, description, location,
     start_date, end_date, capacity, status
@@ -153,16 +120,10 @@ INSERT INTO offers (
  'Explore machine learning models for intrusion detection and evaluate them on labelled network traffic datasets.',
  'Alger (Hybrid)', '2027-02-15', '2027-08-02', 2, 'OPEN');
 
--- ============================================================================
--- 5. APPLICATIONS (35 rows, composite PK (student_id, offer_id))
---    ACCEPTED: 18, PENDING: 5, REJECTED: 7, WITHDRAWN: 5
---    All 5 PENDING rows target OPEN offers for students with no
---    ACTIVE/VALIDATED internship (passes trg_applications_before_insert).
--- ============================================================================
+-- applications (35 rows: 18 accepted, 5 pending, 7 rejected, 5 withdrawn).
 INSERT INTO applications (
     student_id, offer_id, motivation, status, applied_date
 ) VALUES
--- ACCEPTED (18) — exact pairs used by internships below
 (1,  1,  'Hands-on SOC experience and incident reporting are my main goals for this internship.', 'ACCEPTED',  '2026-01-20'),
 (8,  1,  'I am eager to apply my network monitoring labs to a large telecom environment.', 'ACCEPTED',  '2026-01-24'),
 (2,  2,  'Applied cryptography is my favourite topic and I would like to contribute to CERIST research.', 'ACCEPTED',  '2026-01-28'),
@@ -181,13 +142,11 @@ INSERT INTO applications (
 (16, 8,  'I would like to discover vulnerability assessment and contribute to Naftal remediation tracking.', 'ACCEPTED',  '2026-04-12'),
 (1,  11, 'IRIS Technologies is a reference in Algerian cybersecurity and I want to grow in its SOC team.', 'ACCEPTED',  '2026-10-20'),
 (2,  12, 'I am looking for hands-on web application testing missions with clear report writing.', 'ACCEPTED',  '2026-10-28'),
--- PENDING (5)
 (17, 13, 'Incident response is the domain I want to specialize in and I am ready to learn from the team.', 'PENDING',   '2026-11-20'),
 (18, 14, 'I am interested in securing industrial infrastructure and improving network segmentation.', 'PENDING',   '2026-11-27'),
 (19, 15, 'Embedded security fascinates me and I have worked on small ARM and ESP32 projects.', 'PENDING',   '2026-12-03'),
 (20, 16, 'I want to combine my legal awareness with technical skills to support data protection.', 'PENDING',   '2026-12-04'),
 (10, 20, 'I would like to explore AI based intrusion detection after my first internship in OT security.', 'PENDING',   '2026-12-16'),
--- REJECTED (7)
 (4,  1,  'I am applying to broaden my experience in security operations.', 'REJECTED',  '2026-01-30'),
 (5,  2,  'The cryptography research topic aligns well with my coursework.', 'REJECTED',  '2026-02-03'),
 (6,  3,  'I want to discover industrial security and its operational constraints.', 'REJECTED',  '2026-02-18'),
@@ -195,24 +154,16 @@ INSERT INTO applications (
 (8,  5,  'Cloud security is a priority for me and I am motivated to learn quickly.', 'REJECTED',  '2026-03-10'),
 (9,  6,  'I enjoy backend development and would like to contribute to secure APIs.', 'REJECTED',  '2026-03-25'),
 (10, 7,  'Network defence is a field I want to explore before specializing.', 'REJECTED',  '2026-04-07'),
--- WITHDRAWN (5)
 (11, 1,  'I am interested in SOC operations and available for the full internship period.', 'WITHDRAWN', '2026-01-22'),
 (12, 2,  'I would like to discover applied cryptography research at CERIST.', 'WITHDRAWN', '2026-02-01'),
 (13, 3,  'OT security is a domain I want to learn about during the summer.', 'WITHDRAWN', '2026-02-15'),
 (14, 11, 'I want to join a leading Algerian SOC for my end of studies internship.', 'WITHDRAWN', '2026-10-25'),
 (15, 12, 'Web application security is close to my heart and I am eager to learn from your testers.', 'WITHDRAWN', '2026-11-02');
 
--- ============================================================================
--- 6. INTERNSHIPS (18 rows, all backed by ACCEPTED applications)
---    COMPLETED: 10, VALIDATED: 5, ACTIVE: 2, CANCELLED: 1
---    Students 1 and 2 each hold a COMPLETED internship AND an ACTIVE
---    internship on different offers (1/11 and 2/12).
---    No student holds more than one ACTIVE/VALIDATED internship.
--- ============================================================================
+-- internships (18 rows: 10 completed, 5 validated, 2 active, 1 cancelled).
 INSERT INTO internships (
     internship_id, student_id, offer_id, status, start_date, end_date
 ) VALUES
--- Past COMPLETED internships (10)
 (1,  1,  1,  'COMPLETED', '2026-03-02', '2026-05-25'),
 (2,  8,  1,  'COMPLETED', '2026-03-02', '2026-05-25'),
 (3,  2,  2,  'COMPLETED', '2026-03-09', '2026-06-29'),
@@ -223,23 +174,16 @@ INSERT INTO internships (
 (13, 13, 8,  'COMPLETED', '2026-05-18', '2026-07-13'),
 (14, 14, 9,  'COMPLETED', '2026-06-08', '2026-09-28'),
 (15, 15, 10, 'COMPLETED', '2026-06-22', '2026-08-31'),
--- Validated internships (5), each evaluated below
 (5,  3,  3,  'VALIDATED', '2026-03-23', '2026-06-29'),
 (7,  4,  4,  'VALIDATED', '2026-03-30', '2026-06-08'),
 (9,  5,  5,  'VALIDATED', '2026-04-13', '2026-07-06'),
 (11, 6,  6,  'VALIDATED', '2026-04-27', '2026-07-20'),
 (12, 7,  7,  'VALIDATED', '2026-05-11', '2026-07-20'),
--- Cancelled internship (1), not evaluated
 (16, 16, 8,  'CANCELLED', '2026-05-25', '2026-07-20'),
--- Current ACTIVE internships (2)
 (17, 1,  11, 'ACTIVE',    '2026-12-01', '2027-02-23'),
 (18, 2,  12, 'ACTIVE',    '2026-12-07', '2027-02-15');
 
--- ============================================================================
--- 7. EVALUATIONS (15 rows, PK = internship_id)
---    All belong to COMPLETED or VALIDATED internships (never CANCELLED).
---    score is between 10.00 and 19.50 (average of technical/soft/report scores).
--- ============================================================================
+-- evaluations (15 rows, only for completed or validated internships).
 INSERT INTO evaluations (
     internship_id, supervisor_name, score, comments, eval_date
 ) VALUES
@@ -259,10 +203,7 @@ INSERT INTO evaluations (
 (14, 'Mme Djamila Bensaid',    15.00, 'Very good data analysis; model evaluation would benefit from more business context.', '2026-10-01'),
 (15, 'M. Mourad Saadi',        16.50, 'Careful evidence handling and well organized forensic reports.', '2026-09-03');
 
--- ============================================================================
--- 8. SEQUENCE SYNCHRONISATION (5 identity tables)
---    The next generated primary key will be MAX(id) + 1.
--- ============================================================================
+-- set identity sequences to the highest ids.
 SELECT setval(pg_get_serial_sequence('admins', 'admin_id'),           (SELECT MAX(admin_id)      FROM admins),      true);
 SELECT setval(pg_get_serial_sequence('students', 'student_id'),       (SELECT MAX(student_id)    FROM students),    true);
 SELECT setval(pg_get_serial_sequence('companies', 'company_id'),      (SELECT MAX(company_id)    FROM companies),   true);

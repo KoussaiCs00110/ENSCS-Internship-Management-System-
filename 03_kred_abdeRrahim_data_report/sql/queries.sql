@@ -1,6 +1,4 @@
--- SQL queries for the ENSCS internship database.
--- Queries 1-5 have [DASHBOARD] tags because the Tkinter app reads the title
--- from that line, so keep them as they are.
+-- analytical queries for the enscs internship database.
 
 -- [DASHBOARD] Active & Validated Internships Overview
 SELECT
@@ -44,7 +42,6 @@ GROUP BY c.company_id, c.name, c.sector
 HAVING COUNT(DISTINCT i.internship_id) >= 1
 ORDER BY avg_score DESC NULLS LAST, hosted_internships DESC, c.name ASC;
 
--- avg_score stays NULL for companies that only have ungraded internships
 -- [DASHBOARD] Open Offers With Remaining Available Slots
 SELECT
     o.offer_id,
@@ -116,9 +113,9 @@ GROUP BY c.company_id, c.name
 HAVING COUNT(*) >= 2
 ORDER BY acceptance_rate_pct DESC, total_applications DESC, c.name ASC;
 
--- Extra queries for the report, not used by the dashboard.
+-- extra queries (not used by the dashboard).
 
--- Q6: internships scoring above the overall average
+-- q6: internships scoring above the overall average
 SELECT
     v.internship_id,
     v.student_name,
@@ -134,8 +131,7 @@ WHERE v.score IS NOT NULL
   AND v.score > (SELECT AVG(score) FROM evaluations)
 ORDER BY v.score DESC, v.student_name ASC;
 
--- Q7: companies whose applicants are on average from a higher year than
--- the student body overall
+-- q7: companies whose applicants average a higher year than overall.
 SELECT
     c.company_id,
     c.name                                         AS company_name,
@@ -155,7 +151,7 @@ HAVING COUNT(*) >= 2
    AND AVG(s.year) > (SELECT AVG(year) FROM students)
 ORDER BY avg_applicant_year DESC, applicant_count DESC, c.name ASC;
 
--- Q8: supervisor workload and evaluation summary
+-- q8: supervisor workload and evaluation summary
 SELECT
     e.supervisor_name,
     COUNT(*)                                                         AS total_supervised,
