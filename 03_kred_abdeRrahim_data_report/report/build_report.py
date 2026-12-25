@@ -11,6 +11,7 @@ repository SQL files:
   - 03_kred_abdeRrahim_data_report/sql/verify_constraints.sql
 """
 
+from datetime import datetime
 from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
@@ -423,6 +424,18 @@ def add_image(doc: Document, path: Path, max_w_cm: float, max_h_cm: float, capti
 # ---------------------------------------------------------------------------
 def build_report() -> None:
     doc = Document()
+    now = datetime.now()
+    props = doc.core_properties
+    props.title = "ENSCS Internship Management System - Mini-Project Report (Topic 8)"
+    props.subject = "Introduction to Databases - Academic Year 2026/2027"
+    props.author = "Kred Abderrahim"
+    props.last_modified_by = "Kred Abderrahim"
+    props.keywords = "PostgreSQL, Tkinter, ENSCS, Topic 8"
+    props.category = "Mini-Project Report"
+    props.comments = ""
+    props.revision = 2
+    props.created = now
+    props.modified = now
 
     section = doc.sections[0]
     section.page_width = Cm(21.0)
@@ -490,7 +503,7 @@ def build_report() -> None:
     tp1 = doc.add_paragraph()
     tp1.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp1.paragraph_format.space_after = Pt(6)
-    rt1 = tp1.add_run("MINI-PROJECT REPORT  —  TOPIC 8")
+    rt1 = tp1.add_run("MINI-PROJECT REPORT  -  TOPIC 8")
     rt1.font.name = FONT_BODY
     rt1.font.size = Pt(11.5)
     rt1.font.bold = True
@@ -561,9 +574,9 @@ def build_report() -> None:
     rs.font.color.rgb = RGB_BLACK
 
     members = [
-        ("kred abderrahim :", "seed.sql, queries.sql, verify_constraints.sql, schema.sql, Report.docx"),
-        ("akeb abdelKarim :", "ER & relational diagrams, triggers, security_roles.sql"),
-        ("belouadah saad eddine koussai :", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"),
+        ("Kred Abderrahim", "seed.sql, queries.sql, verify_constraints.sql, schema.sql, Report.docx"),
+        ("Akeb Abdelkarim", "ER & relational diagrams, triggers, security_roles.sql"),
+        ("Belouadah Saad Eddine Koussai", "Tkinter desktop GUI, psycopg2 backend, bcrypt login"),
     ]
     for who, work in members:
         mp = doc.add_paragraph()
@@ -576,7 +589,7 @@ def build_report() -> None:
         rb.font.name = FONT_BODY
         rb.font.size = Pt(10)
         rb.font.color.rgb = RGB_BLACK
-        rw = mp.add_run(who + "  ")
+        rw = mp.add_run(who + ":  ")
         rw.font.name = FONT_BODY
         rw.font.size = Pt(10)
         rw.font.bold = True
@@ -601,7 +614,7 @@ def build_report() -> None:
 
     add_heading_2(doc, "1.1 Project Objectives", space_before=5)
     add_item(doc, "Organize administrators, students, companies, offers, applications, internships, and evaluations into 7 Third Normal Form (3NF) tables.")
-    add_item(doc, "Enforce business rules inside PostgreSQL so the database—not just the UI—blocks a second ACTIVE or VALIDATED placement per student.")
+    add_item(doc, "Enforce business rules inside PostgreSQL so a second ACTIVE or VALIDATED placement per student is blocked even if someone bypasses the UI.")
     add_item(doc, "Seed realistic Algerian and cybersecurity data (5 admins, 20 students, 16 companies, 20 offers, 35 applications, 18 internships, 15 evaluations) alongside 8 analytical queries.")
     add_item(doc, "Protect data with least-privilege database roles, cost-12 bcrypt password hashes, and parameterized %s queries.")
     add_item(doc, "Keep all SQL schema, trigger, and role logic independent of Python so our Semester 2 Java OOP client (JDBC/JavaFX) can reuse the same database unchanged.")
@@ -624,7 +637,7 @@ def build_report() -> None:
     add_heading_1(doc, "2.", "Conceptual Design (E-R Diagram)", space_before=9)
     add_para(
         doc,
-        "Person A designed the E-R diagram (shown full page on the next sheet) before writing any DDL. "
+        "Abdelkarim designed the E-R diagram (shown full page on the next sheet) before writing any DDL. "
         "In that diagram, USER splits disjointly into ADMIN and STUDENT. We mapped them to two separate "
         "tables: admins stores office login credentials, while students holds managed student profiles "
         "without passwords. Both APPLICATION and EVALUATION are weak entities because neither can exist "
@@ -674,7 +687,7 @@ def build_report() -> None:
         ER_DIAGRAM,
         max_w_cm=16.8,
         max_h_cm=22.4,
-        caption="Figure 1: E-R diagram of the ENSCS Internship Management System (01_akeb_abdelKarim_db/diagrams/er_diagram.png).",
+        caption="Figure 1: E-R diagram of the ENSCS Internship Management System.",
     )
 
     # =======================================================================
@@ -684,7 +697,7 @@ def build_report() -> None:
     add_para(
         doc,
         "Translating the E-R diagram gives 7 relational tables plus one reporting view "
-        "(v_internship_evaluations). Below is the relational notation matching 01_akeb_abdelKarim_db/sql/schema.sql:"
+        "(v_internship_evaluations). Below is the relational notation matching schema.sql:"
     )
 
     add_code_box(
@@ -704,7 +717,7 @@ def build_report() -> None:
         REL_DIAGRAM,
         max_w_cm=15.4,
         max_h_cm=5.7,
-        caption="Figure 2: Relational schema diagram (01_akeb_abdelKarim_db/diagrams/relational_schema.png).",
+        caption="Figure 2: Relational schema diagram.",
     )
 
     add_heading_2(doc, "3.1 Why Our Schema Is in 3NF", space_before=4)
@@ -714,8 +727,8 @@ def build_report() -> None:
         [
             [
                 "1NF",
-                "All columns hold single atomic values. There are no repeating groups or comma-separated lists "
-                "anywhere; for example, a student applying to several offers creates one row per application.",
+                "All columns hold single atomic values. There are no repeating groups or comma-separated lists; "
+                "for example, a student applying to several offers creates one row per application.",
             ],
             [
                 "2NF",
@@ -748,7 +761,7 @@ def build_report() -> None:
     add_heading_1(doc, "4.", "Data Dictionary", page_break=True, space_before=0)
     add_para(
         doc,
-        "Exact table definitions taken from 01_akeb_abdelKarim_db/sql/schema.sql (commit 1ec8aa3)."
+        "Exact table definitions from schema.sql."
     )
 
     dd_part1 = [
@@ -898,21 +911,21 @@ def build_report() -> None:
     add_heading_2(doc, "5.3 Negative Tests (verify_constraints.sql)", space_before=4)
     add_para(
         doc,
-        "We executed 5 deliberate failure cases on a disposable PostgreSQL 19 instance loaded with "
-        "schema.sql, security_roles.sql, and seed.sql. In Test 1, updating internship_id = 1 from COMPLETED "
-        "to ACTIVE hits the transition trigger before the index check, so we wrapped a second ACTIVE insert "
-        "inside BEGIN/ROLLBACK to fire uq_one_active_internship_per_student directly.",
+        "We ran five negative tests on a throwaway PostgreSQL 19 database loaded from schema.sql, "
+        "security_roles.sql, and seed.sql. In Test 1, updating internship_id = 1 from COMPLETED to ACTIVE "
+        "hits the transition trigger before the index check, so we ran a second ACTIVE insert inside "
+        "BEGIN/ROLLBACK to trigger uq_one_active_internship_per_student directly.",
         size=9.2,
     )
     add_table(
         doc,
         ["Test", "Seed IDs used", "Error returned by PostgreSQL 19"],
         [
-            ["1 — Partial index", "student 1, offer 13 (ACTIVE)", "duplicate key value violates unique constraint \"uq_one_active_internship_per_student\""],
-            ["2 — Trigger", "student 17, offer 13 (PENDING)", "An internship requires an ACCEPTED application for student 17 and offer 13"],
-            ["3 — CHECK", "internship 17, score 25.00", "new row for relation \"evaluations\" violates check constraint \"chk_evaluations_score\""],
-            ["4 — Trigger", "internship 16 (CANCELLED)", "Cannot evaluate a cancelled internship"],
-            ["5 — RBAC", "internship_readonly DELETE offer 1", "permission denied for table offers"],
+            ["1 - Partial index", "student 1, offer 13 (ACTIVE)", "duplicate key value violates unique constraint \"uq_one_active_internship_per_student\""],
+            ["2 - Trigger", "student 17, offer 13 (PENDING)", "An internship requires an ACCEPTED application for student 17 and offer 13"],
+            ["3 - CHECK", "internship 17, score 25.00", "new row for relation \"evaluations\" violates check constraint \"chk_evaluations_score\""],
+            ["4 - Trigger", "internship 16 (CANCELLED)", "Cannot evaluate a cancelled internship"],
+            ["5 - RBAC", "internship_readonly DELETE offer 1", "permission denied for table offers"],
         ],
         [3.1, 4.9, 9.0],
         font_size=7.9,
@@ -924,7 +937,7 @@ def build_report() -> None:
         SHOT_UNIQUE,
         max_w_cm=16.2,
         max_h_cm=5.4,
-        caption="Figure 3: Live PostgreSQL 19 execution of verify_constraints.sql (Tests 1–4).",
+        caption="Figure 3: Running verify_constraints.sql in psql (Tests 1–4).",
     )
 
     # =======================================================================
@@ -933,10 +946,9 @@ def build_report() -> None:
     add_heading_1(doc, "5.4", "Analytical Queries (queries.sql)", page_break=True, space_before=0)
     add_para(
         doc,
-        "Our file 03_kred_abdeRrahim_data_report/sql/queries.sql contains 8 SQL queries using multi-table "
-        "joins, GROUP BY/HAVING, FILTER clauses, CASE expressions, NOT EXISTS, and scalar subqueries. "
-        "Queries 1 to 5 start with the comment tag -- [DASHBOARD] <Title> so Person B's Tkinter dashboard "
-        "can parse and display them automatically."
+        "queries.sql contains 8 SQL queries that use multi-table joins, GROUP BY/HAVING, FILTER clauses, "
+        "CASE expressions, NOT EXISTS, and scalar subqueries. Queries 1 to 5 start with the comment tag "
+        "-- [DASHBOARD] <Title>, so Koussai's Tkinter dashboard can parse and load them automatically."
     )
 
     add_table(
@@ -957,18 +969,18 @@ def build_report() -> None:
         center_cols={0},
         pad_v=46,
     )
-    add_para(doc, "* Tagged with -- [DASHBOARD] for automatic loading inside the Tkinter Query Dashboard.", size=8.6, italic=True)
+    add_para(doc, "* Tagged with -- [DASHBOARD] for automatic loading in the dashboard.", size=8.6, italic=True)
 
-    add_heading_2(doc, "Schema alignment adjustments", space_before=4)
+    add_heading_2(doc, "Matching the queries to schema.sql", space_before=4)
     add_para(
         doc,
-        "Person A's frozen schema.sql omits a gpa column on students, names the offer limit capacity, places "
-        "supervisor_name on evaluations, and records one overall score (0–20). We aligned queries 2, 3, 4, "
-        "7, and 8 with those exact columns. All 8 queries ran under psql -v ON_ERROR_STOP=1 on PostgreSQL 19 "
-        "with zero errors."
+        "The provided schema.sql has no gpa column on students, calls the offer limit capacity, stores "
+        "supervisor_name on evaluations, and keeps one overall score out of 20. We adjusted queries 2, 3, 4, "
+        "7 and 8 to use those columns. All 8 queries ran with psql -v ON_ERROR_STOP=1 on PostgreSQL 19 "
+        "with no errors."
     )
 
-    add_heading_2(doc, "Sample output summary (verified on PostgreSQL 19)", space_before=5)
+    add_heading_2(doc, "Key results from the seeded database", space_before=5)
     add_code_box(
         doc,
         "Query 2  Top 3 companies by avg score:  Yassir (17.33), Algérie Poste (16.50), Mobilis (16.50)\n"
@@ -983,7 +995,7 @@ def build_report() -> None:
         SHOT_QUERIES,
         max_w_cm=16.2,
         max_h_cm=6.5,
-        caption="Figure 4: Live PostgreSQL 19 output for Query 2 and Query 5 from queries.sql.",
+        caption="Figure 4: psql output for Query 2 and Query 5.",
     )
 
     # =======================================================================
@@ -992,17 +1004,17 @@ def build_report() -> None:
     add_heading_1(doc, "6.", "Cybersecurity and Access Control", page_break=True, space_before=0)
     add_para(
         doc,
-        "We enforce access control in PostgreSQL and input safety in Python so neither faulty queries nor "
-        "malicious input can corrupt records or leak credentials."
+        "Access control is enforced inside PostgreSQL, and user input is handled safely in Python, so faulty "
+        "queries or malicious input cannot corrupt records or leak credentials."
     )
 
     add_heading_2(doc, "6.1 PostgreSQL Roles and Permissions (security_roles.sql)", space_before=4)
     add_para(
         doc,
         "The role script revokes all PUBLIC privileges on the database, schema, tables, and sequences. "
-        "Our Tkinter client connects as internship_admin—never as the postgres superuser. Because students "
+        "Our Tkinter client connects as internship_admin, never as the postgres superuser. Because students "
         "do not log in, security_roles.sql defines internship_readonly as the second role for audits and "
-        "reporting, blocking it completely from admins."
+        "reporting and blocks it completely from admins."
     )
 
     add_table(
@@ -1017,7 +1029,7 @@ def build_report() -> None:
             ["evaluations", "SELECT, INSERT, UPDATE, DELETE", "SELECT only", "REVOKE ALL"],
             ["v_internship_evaluations", "SELECT", "SELECT", "REVOKE ALL"],
             ["Identity sequences", "USAGE, SELECT", "DENIED", "REVOKE ALL"],
-            ["Superuser / CreateDB / CreateRole", "No / No / No", "No / No / No", "—"],
+            ["Superuser / CreateDB / CreateRole", "No / No / No", "No / No / No", "No"],
         ],
         [5.7, 4.6, 3.8, 2.9],
         font_size=8.2,
@@ -1026,26 +1038,26 @@ def build_report() -> None:
     )
 
     add_heading_2(doc, "6.2 Password Hashing and SQL Injection Prevention", space_before=5)
-    add_item(doc, "All administrator passwords in seed.sql are hashed with bcrypt (cost 12, prefix $2b$12$). We checked the hash in Python with bcrypt.checkpw() to confirm it matches Admin@123 and that no plain-text passwords appear inside the SQL transaction.", lead="bcrypt hashing: ")
-    add_item(doc, "Every query sent through psycopg2 passes user values as %s parameter tuples instead of string concatenation or f-strings, blocking SQL injection inputs.", lead="Parameterized queries: ")
-    add_item(doc, "When PostgreSQL raises UniqueViolation or RaiseException (for example from a trigger), the backend rolls back the transaction and shows a clean error dialog instead of crashing or printing internal credentials.", lead="Error handling: ")
+    add_item(doc, "All administrator passwords in seed.sql are hashed with bcrypt (cost 12, prefix $2b$12$). We verified in Python with bcrypt.checkpw() that the hash matches Admin@123 and that no plain-text password appears in the SQL transaction.", lead="bcrypt hashing: ")
+    add_item(doc, "Every query sent through psycopg2 passes user values as %s parameter tuples instead of string concatenation or f-strings, which prevents SQL injection.", lead="Parameterized queries: ")
+    add_item(doc, "When PostgreSQL raises UniqueViolation or RaiseException (for example from a trigger), the backend rolls back the transaction and shows an error popup instead of crashing or leaking credentials.", lead="Error handling: ")
 
-    add_heading_2(doc, "Implementation excerpts (Person B, 02_bel_Koussai_gui/)", space_before=5)
+    add_heading_2(doc, "Backend implementation excerpts", space_before=5)
     add_code_box(
         doc,
-        "# integration/database_adapter.py\n"
+        "# database_adapter.py\n"
         "def fetch_one(sql, params=None):\n"
         "    with _cursor(dict_rows=True) as cur:\n"
         "        cur.execute(sql, params)\n"
         "        row = cur.fetchone()\n"
         "        return dict(row) if row else None\n"
         "\n"
-        "# integration/database_adapter.py (_cursor error handling)\n"
+        "# database_adapter.py (_cursor error handling)\n"
         "    except psycopg2.Error as err:\n"
         "        conn.rollback()\n"
         "        raise DatabaseError(_friendly(err)) from err\n"
         "\n"
-        "# services/auth_service.py\n"
+        "# auth_service.py\n"
         "def authenticate(email, password):\n"
         "    row = db.fetch_one(\n"
         "        \"SELECT admin_id, email, password_hash, full_name FROM admins \"\n"
@@ -1068,7 +1080,7 @@ def build_report() -> None:
         SHOT_RBAC,
         max_w_cm=16.2,
         max_h_cm=4.5,
-        caption="Figure 5: RBAC verification as internship_readonly (blocked on offers/admins, allowed on view).",
+        caption="Figure 5: RBAC checks as internship_readonly: offers and admins blocked, reporting view allowed.",
     )
 
     # =======================================================================
@@ -1077,45 +1089,84 @@ def build_report() -> None:
     add_heading_1(doc, "7.", "GUI Implementation and Screenshots", page_break=False, space_before=14)
     add_para(
         doc,
-        "The desktop frontend (02_bel_Koussai_gui/, built by Person B) is organized into pages, controllers, "
-        "services, and database access code. It connects via psycopg2 as internship_admin and provides:"
+        "InternHub is the Tkinter client built by Koussai. It checks admin credentials with bcrypt, connects "
+        "to PostgreSQL through psycopg2 as internship_admin, provides CRUD pages for every table, shows "
+        "PostgreSQL errors in popup dialogs, and reads the -- [DASHBOARD] queries from queries.sql for its "
+        "dashboard. All screenshots below were captured from the running app against the seeded database, "
+        "signed in as admin1@enscs.edu.dz (Dr. Khaled Bencherif)."
     )
-    add_item(doc, "Checks email and password against admins using bcrypt.checkpw() before opening the main window.", lead="Login screen: ")
-    add_item(doc, "Three main management areas covering (1) Students and Companies, (2) Offers with remaining capacity, and (3) Applications, Internships, and Evaluations with popup alerts for PostgreSQL errors.", lead="CRUD tabs: ")
-    add_item(doc, "Reads -- [DASHBOARD] queries from queries.sql and displays live summary cards and recent applications.", lead="Dashboard: ")
 
-    add_heading_2(doc, "7.1 InternHub Interface Screenshots", space_before=6)
+    add_heading_2(doc, "7.1 Login and Dashboard", space_before=6)
+    add_image(
+        doc,
+        SHOT_GUI_LOGIN,
+        max_w_cm=15.8,
+        max_h_cm=9.5,
+        caption="Figure 6: Login screen with the administrator credentials entered.",
+    )
+    add_image(
+        doc,
+        SHOT_GUI_DASHBOARD,
+        max_w_cm=15.8,
+        max_h_cm=8.5,
+        caption="Figure 7: Dashboard after sign-in (20 students, 16 companies, 10 active offers, 5 pending applications, 7 ongoing internships).",
+    )
+
+    add_heading_2(doc, "7.2 Students and Companies", space_before=6)
+    add_image(
+        doc,
+        SHOT_GUI_STUDENTS,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 8: Students page with the 20 seeded students.",
+    )
+    add_image(
+        doc,
+        SHOT_GUI_COMPANIES,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 9: Companies page with the 16 seeded companies.",
+    )
+
+    add_heading_2(doc, "7.3 Offers and Applications", space_before=6)
+    add_image(
+        doc,
+        SHOT_GUI_OFFERS,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 10: Offers page (20 offers with remaining places and OPEN/CLOSED status).",
+    )
+    add_image(
+        doc,
+        SHOT_GUI_APPLICATIONS,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 11: Applications page (35 applications and their statuses).",
+    )
+
+    add_heading_2(doc, "7.4 Internships and Evaluations", space_before=6)
+    add_image(
+        doc,
+        SHOT_GUI_INTERNSHIPS,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 12: Internships page (18 internships with status badges).",
+    )
+    add_image(
+        doc,
+        SHOT_GUI_EVALUATIONS,
+        max_w_cm=16.2,
+        max_h_cm=10.4,
+        caption="Figure 13: Evaluations page (15 evaluations with scores out of 20).",
+    )
+
+    add_heading_2(doc, "Conclusion", space_before=8)
     add_para(
         doc,
-        "The screenshots below were captured from the running InternHub desktop application connected to the "
-        "seeded PostgreSQL 19 database and signed in as admin1@enscs.edu.dz (Dr. Khaled Bencherif)."
-    )
-    gui_shots = [
-        (SHOT_GUI_LOGIN, "Figure 6: InternHub login screen with the administrator credentials entered."),
-        (SHOT_GUI_DASHBOARD, "Figure 7: Main dashboard after sign-in (20 students, 16 companies, 10 active offers, 5 pending applications, 7 ongoing internships)."),
-        (SHOT_GUI_STUDENTS, "Figure 8: Students page listing all 20 seeded students with CRUD actions."),
-        (SHOT_GUI_COMPANIES, "Figure 9: Companies page listing all 16 seeded companies with CRUD actions."),
-        (SHOT_GUI_OFFERS, "Figure 10: Offers page showing all 20 offers with remaining places and OPEN/CLOSED status."),
-        (SHOT_GUI_APPLICATIONS, "Figure 11: Applications page showing all 35 applications and their statuses."),
-        (SHOT_GUI_INTERNSHIPS, "Figure 12: Internships page showing all 18 internships with status badges."),
-        (SHOT_GUI_EVALUATIONS, "Figure 13: Evaluations page showing all 15 evaluations with scores out of 20."),
-    ]
-    for shot_path, shot_caption in gui_shots:
-        add_image(
-            doc,
-            shot_path,
-            max_w_cm=16.2,
-            max_h_cm=10.4,
-            caption=shot_caption,
-        )
-
-    add_heading_2(doc, "Current Status and Final Packaging", space_before=4)
-    add_para(
-        doc,
-        "The database layer passes all checks on PostgreSQL 19: schema.sql, security_roles.sql, seed.sql, "
-        "and queries.sql run with zero errors, and all 5 negative tests in verify_constraints.sql trigger "
-        "their expected constraint, trigger, or permission failures. The cover metadata, implementation "
-        "excerpts, and all figures are in place, so the report is ready for final PDF export."
+        "The database enforces the Topic 8 placement rule with a partial unique index and PL/pgSQL triggers, "
+        "and InternHub exposes the full workflow through its Tkinter interface. All scripts ran without "
+        "errors, the negative tests produced the expected failures, and every screenshot in this report "
+        "comes from that running system."
     )
 
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
